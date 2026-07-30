@@ -27,7 +27,22 @@ python3 lab.py         # 자유 편집기 (샌드박스)
 python3 levels.py      # 레벨 자체 검증 (현재 8/8 통과)
 python3 mechanisms.py  # 메커니즘 확정 실험 (현재 25/25 통과)
 python3 playground.py  # 헤드리스 데모
+
+bash tools/check_all.sh   # 전체 검증 (파이썬 + 스펙 + C# 엔진)
 ```
+
+## 유니티 포팅
+
+`unity/Assets/Reflex/Core/` 에 C# 엔진이 있고, **파이썬과 틱 단위로 일치하는 것이
+검증돼 있다** (골든 벡터 42개 / 1637틱, 레벨 채점 8/8, 프레임 독립성).
+`Core` 는 UnityEngine 을 참조하지 않으므로 유니티 없이도 테스트된다:
+
+```sh
+dotnet run --project tools/GoldenTest
+```
+
+파이썬이 정답지이고 유니티는 클라이언트다. 레벨 저작은 파이썬에 남긴다 —
+자세한 구조·결정성 규칙·남은 작업은 [unity/README.md](unity/README.md).
 
 ## 파일
 
@@ -39,6 +54,9 @@ python3 playground.py  # 헤드리스 데모
 | `levels.py` | 레벨 정의 + 검증기 (참조 해답으로 기대 출력 자동 생성) |
 | `game.py` | 레벨 모드 UI |
 | `mechanisms.py` | 메커니즘 확정 실험 스위트 (회귀 테스트) |
+| `tools/export_spec.py` | 파이썬 → JSON (레벨 정의 + 골든 벡터) |
+| `tools/GoldenTest/` | C# 엔진이 파이썬과 일치하는지 검증하는 콘솔 하네스 |
+| `unity/Assets/Reflex/Core/` | C# 엔진·회로·레벨·채점기 (UnityEngine 의존 없음) |
 | `CONTEXT.md` | 설계 기록 — 확정된 모델, 폐기된 설계, 검증된 사실, 다음 할 일 |
 | `MECHANISMS.md` | 확정된 규약 — 명령/입력/출력/종료, 대역폭·팬인 정량화 |
 

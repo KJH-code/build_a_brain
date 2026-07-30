@@ -174,7 +174,16 @@ levels.py      레벨 정의 + 검증기
 game.py        레벨 모드 UI (메인 게임)
 mechanisms.py  메커니즘 확정 실험 스위트 (회귀 테스트, 25/25)
 MECHANISMS.md  확정된 규약 문서
+
+tools/export_spec.py   파이썬 -> JSON (레벨 정의 + 골든 벡터)
+tools/GoldenTest/      C# 엔진이 파이썬과 일치하는지 검증
+tools/check_all.sh     전체 검증 (커밋 전에 이걸 돌린다)
+unity/                 유니티 포팅. Core 는 검증됨, 뷰 레이어는 아직 없음
+                       -> unity/README.md
 ```
+
+**파이썬이 정답지, 유니티가 클라이언트다.** 이 방향을 뒤집으면 검증 수단이 사라진다.
+레벨 저작(참조 해답으로 기대 출력 자동 생성)은 파이썬에 남긴다.
 
 의존: `pygame` 또는 `pygame-ce` (드롭인 호환). 실행 `python3 game.py`
 
@@ -276,3 +285,5 @@ CLI/스크립트용. `Net` 클래스, `latch()`, `refractory()`, `decjz()` 제�
 - 새 레벨은 **참조 해답과 위상이 다른 변형 해답 2~3개**로도 통과하는지 확인할 것 (지연 민감성 회귀 방지)
 - **엔진(lab.py)이나 부품(parts.py)을 고치면 반드시 `python3 mechanisms.py`를 다시 돌릴 것.** 확정된 메커니즘 25개의 회귀 테스트다
 - 부품은 `Sim`(lab.py) 위에서 검증할 것. `Net`(playground.py)은 씨앗 처리가 1틱 다르므로 게임과 결과가 갈릴 수 있다 (mechanisms.py E0)
+- **엔진 규칙을 고치면 `bash tools/check_all.sh` 를 돌릴 것.** C# 포팅이 파이썬과 갈라지는 것을 잡는다. 갈라진 채로 유니티 작업을 진행하면 같은 회로가 두 곳에서 다르게 채점된다
+- 유니티에서 `Sim` 을 `deltaTime` 에 묶지 말 것. float 은 *언제* Step 할지만 정하고 *무엇*이 일어나는지는 건드리지 않는다 (unity/README.md 결정성 규칙)
