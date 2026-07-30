@@ -25,7 +25,8 @@ pip install -r requirements.txt
 python3 game.py        # 레벨 모드 (메인 게임)
 python3 lab.py         # 자유 편집기 (샌드박스)
 python3 levels.py      # 레벨 자체 검증 (현재 8/8 통과)
-python3 playground.py  # 헤드리스 데모 + 미해결 문제 목록
+python3 mechanisms.py  # 메커니즘 확정 실험 (현재 25/25 통과)
+python3 playground.py  # 헤드리스 데모
 ```
 
 ## 파일
@@ -33,15 +34,22 @@ python3 playground.py  # 헤드리스 데모 + 미해결 문제 목록
 | 파일 | 역할 |
 |---|---|
 | `lab.py` | 엔진(`Neuron`/`Syn`/`Sim`) + 자유 편집기 UI |
-| `playground.py` | 헤드리스 API(`Net`) + 검증된 부품 라이브러리 |
+| `parts.py` | 게임 엔진(`Sim`) 위의 조립층 + 검증된 부품 (변수/INC/DECJZ) |
+| `playground.py` | 헤드리스 API(`Net`) + 부품 라이브러리 (탐색용) |
 | `levels.py` | 레벨 정의 + 검증기 (참조 해답으로 기대 출력 자동 생성) |
 | `game.py` | 레벨 모드 UI |
+| `mechanisms.py` | 메커니즘 확정 실험 스위트 (회귀 테스트) |
 | `CONTEXT.md` | 설계 기록 — 확정된 모델, 폐기된 설계, 검증된 사실, 다음 할 일 |
+| `MECHANISMS.md` | 확정된 규약 — 명령/입력/출력/종료, 대역폭·팬인 정량화 |
 
 작업을 이어받는 경우 **`CONTEXT.md`를 먼저 읽을 것.** 특히 4장(검증된 사실)은
 전부 실제 실행으로 확인된 내용이므로 직관으로 뒤집지 말아야 한다.
 
-## 레벨 추가 시
+순차 실행·입출력·종료 규약은 [MECHANISMS.md](MECHANISMS.md)에서 확정됐다.
+덧셈·복사·곱셈이 실제 프로그램으로 도는 것까지 확인된 상태다.
 
-- `python3 levels.py`로 자체 검증을 반드시 돌린다
+## 고칠 때
+
+- 레벨을 추가하면 `python3 levels.py`로 자체 검증을 반드시 돌린다
 - 참조 해답과 위상이 다른 변형 해답으로도 통과하는지 확인한다 (지연 민감성 회귀 방지)
+- 엔진(`lab.py`)이나 부품(`parts.py`)을 고치면 `python3 mechanisms.py`를 다시 돌린다

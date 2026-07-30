@@ -152,11 +152,19 @@ def refractory(net, name):
 
 def decjz(net, loop_name, tag="dz", wait=None):
     """
-    감소를 시도하고, 실패하면 ZERO 신호를 낸다.
+    감소를 시도하고, 결과를 두 갈래로 알린다.
     net.spike(f"{tag}_go", t) 로 발동.
-    결과: f"{tag}_zero" 뉴런이 발화하면 그 변수는 0이었다.
+        f"{tag}_zero" 가 발화하면 그 변수는 0이었다 (감소 실패)
+        f"{tag}_nz"   가 발화하면 감소에 성공했다
+    둘은 go + wait + 1 틱에 배타적으로 발화한다 (루프 위상과 무관).
+    -> 완료 신호를 다음 명령의 go 에 이으면 순차 실행이 된다.
 
     반드시 bias(tonic) 뉴런이 있어야 한다.
+    반환: (zero, nz)
+
+    주의: 타임아웃 시 요청 래치를 회수해야 한다. 회수하지 않으면 실패한
+    요청이 살아남아, 나중에 값이 늘어난 순간 유령 감소가 일어난다
+    (mechanisms.py C4/C7 이 이 회로를 검증한다).
     """
     ring = net.loops[loop_name]
     L = len(ring)
@@ -167,7 +175,8 @@ def decjz(net, loop_name, tag="dz", wait=None):
     req = f"{tag}_req"
     kill = f"{tag}_kill"
     zero = f"{tag}_zero"
-    net.n(go, req, kill, zero)
+    nz = f"{tag}_nz"
+    net.n(go, req, kill, zero, nz)
 
     net.epsp(go, req)
     latch(net, req)
@@ -189,7 +198,12 @@ def decjz(net, loop_name, tag="dz", wait=None):
     net.epsp(chain[-1], zero)     # 타임아웃
     net.epsp(req, zero)           # 아직 요청이 살아있으면 = 0이었다
     net.ipsp("bias", zero)
-    return zero
+
+    net.epsp(chain[-1], nz)       # 타임아웃 시점에
+    net.ipsp(req, nz)             # 요청이 죽어있으면 = 감소 성공
+
+    net.ipsp(chain[-1], req)      # 요청 회수 (실패해도 재사용 가능하게)
+    return zero, nz
 
 
 # =========================================================
@@ -226,14 +240,19 @@ def sandbox():
 #  풀리지 않은 것들 - 직접 확인해볼 만한 것
 # ---------------------------------------------------------
 OPEN = """
-1. 복사   : 변수 x 를 y 로 복사할 수 있나? (x 를 안 망가뜨리고)
-2. 덧셈   : x += y 를 회로로. DECJZ 두 개 조합?
-3. 출력   : 값을 어떻게 밖으로? 스파이크 개수를 세는 게 출력인가?
-4. 입력   : 외부에서 값을 어떻게 넣나?
-5. 종료   : 프로그램이 끝났다는 걸 어떻게 아나?
-6. 순서   : 명령 A 다음에 B 를 실행하려면? (DECJZ 끝난 걸 어떻게 감지?)
-7. 대역폭 : 배출 1/틱 제약 때문에 못 하는 게 뭐가 있나?
-8. 팬인   : 게이트에 입력을 2개 넘게 넣으면 언제 깨지나?
+아래 8개는 전부 닫혔다.  python3 mechanisms.py  /  MECHANISMS.md
+
+1. 복사   : 된다. 임시 변수 1개로 x 보존 복사            (D1)
+2. 덧셈   : 된다. DECJZ + INC 루프. 곱셈까지 확인         (G1, D2)
+3. 출력   : 값 V = OUTPUT 도착 스파이크 V발. 읽기=DECJZ 반복 (F1)
+4. 입력   : 값 N = 서로 다른 N개 틱에 주입 (INPUT 은 막전위 없음) (E1)
+5. 종료   : 마지막 zero 펄스를 HALT 장치로. 종료 틱까지 결정적  (H1)
+6. 순서   : nz/zero 를 같은 틱에 내보내면 끝.
+            완료 펄스를 다음 명령 go 에 잇는 것이 전부       (C2, G1)
+7. 대역폭 : rate 코딩과 스트림 합산 덧셈이 불가능.
+            개수는 보존되고 타이밍만 직렬화된다              (A2, B1)
+8. 팬인   : 지속 입력이면 OR 은 k=2부터 발산(막전위 +(k-1)/틱).
+            AND 는 tonic k-1개로 임의 k까지 누수 없음        (A1, A3)
 """
 
 if __name__ == "__main__":
