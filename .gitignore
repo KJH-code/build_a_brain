@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 게임 진행/회로 저장 (로컬 상태)
+reflex_save.json
