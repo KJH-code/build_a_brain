@@ -1,5 +1,5 @@
 import { inPorts, outPorts } from '../../core/circuit.ts'
-import type { Circuit, InPort, OutPort } from '../../core/types.ts'
+import type { Circuit, CircuitNode, InPort, OutPort } from '../../core/types.ts'
 import { type EditorAction, type EditorState, isPart } from './editor.ts'
 import { whyNotConnect } from './explain.ts'
 import { type Pt, add, bodyDistance, cellOf, center, dist, nearestPort, sub } from './geometry.ts'
@@ -25,9 +25,13 @@ export type Gesture =
   | { kind: 'idle' }
   /** 이미 끝난 동작. 손을 모두 뗄 때까지 아무 일도 하지 않는다 */
   | { kind: 'spent' }
-  | { kind: 'press'; from: Pt; start: Pt; target: Target; node: number | null }
+  /**
+   * wire 는 누른 선의 이름이다. 누르는 동안 회로가 바뀌면 순번은 다른 선을 가리킨다.
+   * moving 은 누를 때 옮길 자리를 기다리고 있었는가다.
+   */
+  | { kind: 'press'; from: Pt; start: Pt; target: Target; node: number | null; wire: string | null; moving: boolean }
   | { kind: 'wire'; src: number; srcPort: OutPort; at: Pt; left: boolean; drop: Drop | null }
-  | { kind: 'move'; ids: readonly number[]; start: Pt; dx: number; dy: number }
+  | { kind: 'move'; ids: readonly number[]; held: readonly CircuitNode[]; start: Pt; dx: number; dy: number }
   | { kind: 'marquee'; from: Pt; to: Pt; extend: boolean }
   | { kind: 'erase'; from: Pt; at: Pt; stroke: number; rubbing: boolean }
   | { kind: 'pan' }
@@ -123,7 +127,14 @@ export function pointerDown(hand: Hand, ctx: GestureContext, p: Pointer): Outcom
   const target = pick(circuit, ctx.shapes, start, { scale: ctx.view.scale, touch: p.touch, placing: placingAt(ctx) })
   const near = nearestNode(circuit, start, REACH[mode(p)] / ctx.view.scale)
   return {
-    hand: { ...hand, points, gesture: { kind: 'press', from: p.at, start, target, node: near?.node.id ?? null } },
+    hand: {
+      ...hand,
+      points,
+      gesture: {
+        kind: 'press', from: p.at, start, target, node: near?.node.id ?? null, moving: ctx.editor.moving,
+        wire: target.kind === 'wire' ? wireKey(circuit.wires[target.index]) : null,
+      },
+    },
     effects: [],
   }
 }
@@ -132,6 +143,8 @@ export function pointerDown(hand: Hand, ctx: GestureContext, p: Pointer): Outcom
 function beginDrag(ctx: GestureContext, g: Gesture & { kind: 'press' }, p: Pointer): { gesture: Gesture; effects: Effect[] } {
   const { circuit, tool, selection, moving, config } = ctx.editor
   const node = g.node === null ? undefined : nodeById(circuit, g.node)
+  // 누르는 동안 사라진 노드에서는 아무것도 시작하지 않는다
+  if (!node && g.node !== null) return { gesture: { kind: 'spent' }, effects: [] }
   if (!node) {
     if (tool === 'select' && !moving) {
       return { gesture: { kind: 'marquee', from: g.start, to: toWorld(ctx.view, p.at), extend: p.extend }, effects: [] }
@@ -140,7 +153,8 @@ function beginDrag(ctx: GestureContext, g: Gesture & { kind: 'press' }, p: Point
   }
   const movable = selection.some((id) => nodeById(circuit, id)?.locked === false)
   if (selection.includes(node.id) && movable && (tool === 'select' || moving)) {
-    return { gesture: { kind: 'move', ids: selection, start: g.start, dx: 0, dy: 0 }, effects: [] }
+    const held = circuit.nodes.filter((n) => selection.includes(n.id))
+    return { gesture: { kind: 'move', ids: selection, held, start: g.start, dx: 0, dy: 0 }, effects: [] }
   }
   const ports = outPorts(node.kind)
   if (ports.length === 0) {
@@ -211,6 +225,7 @@ export function pointerMove(hand: Hand, ctx: GestureContext, p: Pointer): Outcom
 function click(ctx: GestureContext, g: Gesture & { kind: 'press' }, p: Pointer): Effect[] {
   const { circuit, selection, moving, tool } = ctx.editor
   const { target } = g
+  if (moving !== g.moving) return []
   if (moving) {
     const lead = circuit.nodes.find((n) => !n.locked && selection.includes(n.id))
     if (!lead || (target.kind === 'node' && selection.includes(target.id))) return [edit({ type: 'moving', on: false })]
@@ -219,6 +234,7 @@ function click(ctx: GestureContext, g: Gesture & { kind: 'press' }, p: Pointer):
   }
   switch (target.kind) {
     case 'node': {
+      if (!nodeById(circuit, target.id)) return []
       if (ctx.live && nodeById(circuit, target.id)?.kind === 'input') return [{ type: 'fire', id: target.id }]
       if (!p.extend) return [edit({ type: 'select', ids: [target.id] })]
       const ids = selection.includes(target.id)
@@ -227,7 +243,7 @@ function click(ctx: GestureContext, g: Gesture & { kind: 'press' }, p: Pointer):
       return [edit({ type: 'select', ids })]
     }
     case 'wire':
-      return [edit({ type: 'toggle', wire: wireKey(circuit.wires[target.index]) })]
+      return g.wire === null ? [] : [edit({ type: 'toggle', wire: g.wire })]
     case 'cell':
       return [edit({ type: 'place', gx: target.gx, gy: target.gy })]
     case 'none':
@@ -240,11 +256,19 @@ function finish(ctx: GestureContext, g: Gesture, p: Pointer): Effect[] {
   switch (g.kind) {
     case 'press': return click(ctx, g, p)
     case 'wire':
+      if (!nodeById(circuit, g.src) || (g.drop && !nodeById(circuit, g.drop.id))) return []
       if (g.drop) {
         return [edit({ type: 'connect', src: g.src, srcPort: g.srcPort, dst: g.drop.id, dstPort: g.drop.port })]
       }
       return g.left ? [edit({ type: 'say', text: '다른 부품 위에서 놓아야 이어져요' })] : []
-    case 'move': return [edit({ type: 'move', ids: g.ids, dx: g.dx, dy: g.dy })]
+    case 'move': {
+      // 끄는 동안 되돌리기로 노드가 사라지거나 다른 칸으로 갔으면 끈 거리는 뜻이 없다
+      const same = g.held.every((h) => {
+        const n = nodeById(circuit, h.id)
+        return n?.gx === h.gx && n.gy === h.gy
+      })
+      return same ? [edit({ type: 'move', ids: g.ids, dx: g.dx, dy: g.dy })] : []
+    }
     case 'marquee': {
       const inside = (v: number, a: number, b: number) => v >= Math.min(a, b) && v <= Math.max(a, b)
       const ids = circuit.nodes.filter((n) => {

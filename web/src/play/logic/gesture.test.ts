@@ -113,6 +113,69 @@ describe('손동작', () => {
     expect(rig.fired).toEqual([1])
   })
 
+  it('누르는 동안 되돌리면, 사라진 선이나 노드에는 아무 일도 하지 않는다', () => {
+    // 선: 누를 때의 그 선이 없어졌다. 다른 선이 대신 바뀌어서도 안 된다
+    const wires = pair().drag([1, 1], [4, 1])
+    wires.down(wires.at(2.5, 1)).do({ type: 'undo' })
+    wires.up(wires.at(2.5, 1))
+    expect(wires.editor.circuit.wires).toEqual([])
+    expect(wires.hand.gesture.kind).toBe('idle')
+
+    const other = pair().drag([1, 1], [4, 1]).drag([4, 1], [4, 3], [4, 1])
+    other.down(other.at(2.5, 1)).do({ type: 'erase', nodes: [], wires: ['1.out>2.in'] })
+    other.up(other.at(2.5, 1))
+    expect(other.editor.circuit.wires).toMatchObject([{ src: 2, dst: 2, w: 1 }])
+
+    // 노드 누르기: 없는 노드가 골라지지 않는다
+    const node = pair()
+    node.down(node.at(4, 1)).do({ type: 'undo' })
+    node.up(node.at(4, 1))
+    expect(node.editor.selection).toEqual([])
+
+    // 끌기 시작: 없는 노드에서 영역 선택이나 판 옮기기로 바뀌지 않는다
+    const drag = pair()
+    const view = drag.view
+    drag.down(drag.at(4, 1)).do({ type: 'undo' })
+    drag.move(drag.at(6, 3))
+    expect(drag.hand.gesture.kind).toBe('spent')
+    expect(drag.view).toEqual(view)
+    drag.up(drag.at(6, 3))
+
+    // 잇기: 출발이나 도착이 없어지면 말없이 끝난다
+    for (const [from, to] of [[4, 1], [1, 4]]) {
+      const wire = pair()
+      wire.down(wire.at(from, 1)).move(wire.at(2.5, 1)).move(wire.at(to, 1)).do({ type: 'undo' })
+      wire.up(wire.at(to, 1))
+      expect([wire.editor.circuit.wires, wire.editor.notice]).toEqual([[], null])
+    }
+  })
+
+  it('옮기는 동안 그 노드가 되돌아가면 옮기지 않는다', () => {
+    const rig = pair().do({ type: 'tool', tool: 'select' }).tap(1, 1).drag([1, 1], [1, 3])
+    rig.down(rig.at(1, 3)).move(rig.at(2, 3)).move(rig.at(6, 3)).do({ type: 'undo' })
+    rig.up(rig.at(6, 3))
+    expect(rig.editor.circuit.nodes[0]).toMatchObject({ gx: 1, gy: 1 })
+    const gone = pair().do({ type: 'tool', tool: 'select' }).tap(4, 1)
+    gone.down(gone.at(4, 1)).move(gone.at(5, 3)).do({ type: 'undo' })
+    gone.up(gone.at(5, 3))
+    expect(gone.editor.notice).toBe(null)
+  })
+
+  it('옮기기를 누른 상태가 풀리면 뗄 때 새 부품이 놓이지 않는다', () => {
+    const rig = pair().tap(1, 1).do({ type: 'moving', on: true })
+    rig.down(rig.at(6, 4)).do({ type: 'undo' })
+    rig.up(rig.at(6, 4))
+    expect(rig.editor.circuit.nodes).toHaveLength(1)
+  })
+
+  it('지우개를 문지르는 동안 되돌려도 남은 것만 지운다', () => {
+    const rig = pair().drag([1, 1], [4, 1]).do({ type: 'tool', tool: 'erase' })
+    rig.down(rig.at(2.5, 2)).move(rig.at(2.5, 1.4)).do({ type: 'undo' })
+    rig.move(rig.at(2.5, 0)).up(rig.at(2.5, 0))
+    expect(rig.editor.circuit.nodes).toHaveLength(2)
+    expect(rig.hand.gesture.kind).toBe('idle')
+  })
+
   it('취소하면 아무 일도 일어나지 않는다', () => {
     const rig = pair()
     rig.down(rig.at(1, 1)).move(rig.at(4, 1))

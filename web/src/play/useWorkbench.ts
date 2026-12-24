@@ -6,6 +6,7 @@ import { clipboard } from './logic/clipboard.ts'
 import { type EditorConfig, reduceEditor, startEditor } from './logic/editor.ts'
 import type { Playhead, Reel } from './logic/playhead.ts'
 import { createStore } from './logic/store.ts'
+import { modalOpen } from './modal.ts'
 
 /** 알림이 떠 있는 시간 */
 const NOTICE_MS = 3500
@@ -83,7 +84,7 @@ export function useShortcuts({ store, copy, paste }: Workbench, playhead: Playhe
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const focus = document.activeElement
-      if (typing(focus) || e.altKey || e.isComposing) return
+      if (modalOpen() || typing(focus) || e.altKey || e.isComposing) return
       const run = (action: () => void) => {
         e.preventDefault()
         action()
@@ -113,8 +114,8 @@ export function useShortcuts({ store, copy, paste }: Workbench, playhead: Playhe
     }
     // 마우스나 손가락으로 누른 버튼에는 초점을 남기지 않는다. 스페이스가 그 버튼을 다시 누르지 않게 한다
     const onClick = (e: MouseEvent) => {
-      const focus = document.activeElement
-      if (e.detail > 0 && focus instanceof HTMLButtonElement) focus.blur()
+      const button = e.target instanceof Element ? e.target.closest('button') : null
+      if (e.detail > 0 && button === document.activeElement && !modalOpen()) button?.blur()
     }
     window.addEventListener('keydown', onKey)
     window.addEventListener('click', onClick)

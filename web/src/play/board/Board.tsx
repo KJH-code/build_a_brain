@@ -65,7 +65,7 @@ export function Board({ store, editor, rec, playhead, shoots, onFire, spotRef, c
   const flipped = useMemo(() => flippedDelays(circuit), [circuit])
   const tints = useMemo(() => tintsOf(circuit), [circuit])
   const { svg, size, view, gesture, hover, handlers, zoom, fit } = useHand({
-    store, editor, shapes, spotRef, onFire, isLive: () => shoots && playhead.playing,
+    store, editor, spotRef, onFire, isLive: () => shoots && playhead.playing,
   })
   const { scale } = view
 
