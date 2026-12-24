@@ -106,14 +106,58 @@ test('판 밖에 부품이 있는 자유 편집 링크는 열지 않고, 판 끝
   }
 })
 
-test('판 밖에 부품이 있는 저장은 열지 않고 원본을 남긴다', async ({ page }) => {
-  const text = JSON.stringify({ v: 1, levels: {}, sandbox: 'r1.n-1-2-2-0_n-2-o-0-0..3' })
+/** 판 안의 뉴런 둘과 선 하나, 판 밖의 뉴런 하나와 거기로 가는 선 */
+const OFF_BOARD = 'r1.n-1-8-6-0_n-2-a-6-0_n-3-o-0-0.1-2-0_2-3-0.4'
+const DAMAGED = '저장된 기록 일부를 읽지 못했어요'
+
+/** 처음 한 번만 저장본을 심는다 */
+async function plant(page: Page, text: string): Promise<void> {
   await page.addInitScript(([key, value]) => {
-    if (!localStorage.getItem(key)) localStorage.setItem(key, value)
+    if (sessionStorage.getItem('planted')) return
+    sessionStorage.setItem('planted', '1')
+    localStorage.setItem(key, value)
   }, [KEY, text])
+}
+
+const offBoardSave = JSON.stringify({
+  v: 1, levels: { '1-1': { circuit: null, best: null, cleared: true } }, sandbox: OFF_BOARD,
+})
+
+test('판 밖에 부품이 있는 내 저장은 판 안의 것만 살려 열고, 알리고, 원본을 남긴다', async ({ page }) => {
+  await plant(page, offBoardSave)
   await openSandbox(page)
-  await expect(page.locator('[data-kind="neuron"]')).toHaveCount(0)
+  await expect(page.locator('[data-kind="neuron"]')).toHaveCount(2)
+  await expect(page.locator('[data-wire-index]')).toHaveCount(1)
+  await expect(page.getByText(DAMAGED)).toBeVisible()
+  await page.getByTestId('board').evaluate((el) => { el.setAttribute('data-mark', '1') })
   await pickTool(page, 'neuron')
-  await tapCell(page, 8, 6)
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('reflex/v1/broken'))).toBe(text)
+  await tapCell(page, 12, 9)
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('reflex/v1/broken'))).toBe(offBoardSave)
+  await expect(page.getByText(DAMAGED)).toHaveCount(0)
+  await expect(page.locator('[data-testid="board"][data-mark]')).toBeVisible()
+  await page.reload()
+  await expect(page.locator('[data-kind="neuron"]')).toHaveCount(3)
+})
+
+test('다른 레벨만 고쳐도 자유 편집의 판 안 부품이 남는다', async ({ page }) => {
+  await plant(page, offBoardSave)
+  await openLevel(page, '1-2')
+  await expect(page.getByText(DAMAGED)).toBeVisible()
+  await pickTool(page, 'neuron')
+  await tapCell(page, 1, 1)
+  await expect(page.getByText(DAMAGED)).toHaveCount(0)
+  await openSandbox(page)
+  await expect(page.locator('[data-kind="neuron"]')).toHaveCount(2)
+  await expect(page.locator('[data-wire-index]')).toHaveCount(1)
+})
+
+test('저장도 안 되고 읽지 못한 부분도 있으면 저장 안 됨을 먼저 알린다', async ({ page }) => {
+  await plant(page, '{broken')
+  await openLevel(page, '1-1')
+  await expect(page.getByText(DAMAGED)).toBeVisible()
+  await blockWrites(page, true)
+  await pickTool(page, 'neuron')
+  await tapCell(page, 2, 1)
+  await expect(page.getByText(WARNING)).toBeVisible()
+  await expect(page.getByText(DAMAGED)).toHaveCount(0)
 })

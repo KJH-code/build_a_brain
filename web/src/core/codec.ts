@@ -1,6 +1,6 @@
 import {
-  FREE_BOARD, MAX_LABEL, MAX_NODES, MAX_WIRES, SEED_MAX, addNode, connect, footprint, inPorts, insideBoard, newBoard,
-  outPorts,
+  FREE_BOARD, MAX_LABEL, MAX_NODES, MAX_WIRES, SEED_MAX, addNode, connect, cropCircuit, footprint, inPorts,
+  newBoard, outPorts,
 } from './circuit.ts'
 import { DELAY_MAX, DELAY_MIN, delayLength } from './expand.ts'
 import type {
@@ -215,7 +215,10 @@ export function loadOnto(level: LevelDef, saved: Circuit): Circuit | null {
   return circuit
 }
 
+/** 저장된 회로에서 자유 편집 판에 들어가는 부분 */
+export const cropFree = (saved: Circuit): Circuit => cropCircuit(saved, FREE_BOARD.cols, FREE_BOARD.rows)
+
 /** 저장된 회로를 자유 편집 판에 얹는다. 판 밖으로 나간 부품이 하나라도 있으면 null. */
 export function loadFree(saved: Circuit): Circuit | null {
-  return insideBoard(saved, FREE_BOARD.cols, FREE_BOARD.rows) ? saved : null
+  return cropFree(saved) === saved ? saved : null
 }

@@ -81,12 +81,15 @@ export function canPlace(
   })
 }
 
-/** 모든 부품이 통째로 판 안에 있는가 */
-export function insideBoard(c: Circuit, cols: number, rows: number): boolean {
-  return c.nodes.every(({ kind, gx, gy }) => {
+/** 통째로 판 안에 있는 부품과 그 사이의 선만 남긴다. 버릴 것이 없으면 받은 회로 그대로다 */
+export function cropCircuit(c: Circuit, cols: number, rows: number): Circuit {
+  const nodes = c.nodes.filter(({ kind, gx, gy }) => {
     const { w, h } = footprint(kind)
     return gx >= 0 && gy >= 0 && gx + w <= cols && gy + h <= rows
   })
+  if (nodes.length === c.nodes.length) return c
+  const left = new Set(nodes.map((n) => n.id))
+  return { ...c, nodes, wires: c.wires.filter((x) => left.has(x.src) && left.has(x.dst)) }
 }
 
 // ---------- 노드 ----------
