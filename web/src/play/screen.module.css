@@ -1,0 +1,30 @@
+/* 좁은 화면이 기본: 과제, 판, 도구, 타임라인, 케이스 순서로 쌓는다 */
+.play, .free { display: flex; flex-direction: column; min-height: 100%; }
+.main { display: flex; flex-direction: column; min-width: 0; }
+.main > :first-child { height: max(46dvh, 340px); }
+.free .main > :first-child { height: max(56dvh, 340px); }
+.time { min-width: 0; border-top: 1px solid var(--rule); }
+.side { display: flex; flex-direction: column; padding: 4px 16px 32px; border-top: 1px solid var(--rule); }
+
+@media (min-width: 700px) and (max-width: 959px) {
+  .main > :first-child { height: 50dvh; }
+  .free .main > :first-child { height: 60dvh; }
+}
+
+/* 넓은 화면: 스크롤 없이 한눈에 */
+@media (min-width: 960px) {
+  .play, .free {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 312px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: 100dvh;
+    min-height: 600px;
+  }
+  .play > header, .free > header { grid-column: 1 / -1; }
+  .main { min-height: 0; }
+  .main > :first-child, .free .main > :first-child { flex: 1; height: auto; }
+  .side { grid-column: 2; grid-row: 2; overflow-y: auto; border-top: 0; border-left: 1px solid var(--rule); padding: 0 18px 18px; }
+  .time { grid-column: 1 / -1; grid-row: 3; }
+  .time > :last-child { max-height: min(236px, 34dvh); }
+  .free .main { grid-column: 1 / -1; }
+}
