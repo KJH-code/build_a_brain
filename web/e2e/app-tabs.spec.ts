@@ -102,6 +102,45 @@ test('읽을 수 없는 저장이 들어와도 보고 있던 회로는 남는다
   await expect(at(page, '4,1')).toBeVisible()
 })
 
+for (const [name, open, key] of [
+  ['레벨', (page: Page) => openLevel(page, '1-2'), '1-2'],
+  ['자유 편집', openSandbox, null],
+] as const) {
+  test(`깨진 저장을 다른 탭이 새로 써도 보고 있던 회로와 실행 취소가 남는다: ${name}`, async ({ page, context }) => {
+    const stored = async () => {
+      const data = JSON.parse((await saved(page))!)
+      return key === null ? data.sandbox : data.levels[key]?.circuit
+    }
+    const other = await context.newPage()
+    await openLevel(other, '1-1')
+    await open(page)
+    await place(page, 4, 1)
+    await expect.poll(stored).toBeTruthy()
+    await mark(page)
+
+    await other.evaluate((k) => localStorage.setItem(k, '{broken'), KEY)
+    await place(other, 2, 0)
+    await expect.poll(async () => (await saved(page))!.startsWith('{"v":1')).toBe(true)
+    await page.waitForTimeout(500)
+    await expect(at(page, '4,1')).toBeVisible()
+    await expect(marked(page)).toBeVisible()
+    await undo(page).click()
+    await expect(at(page, '4,1')).toHaveCount(0)
+    await page.getByRole('button', { name: '다시 실행' }).click()
+
+    // 다음 편집에서 전에 놓은 것까지 저장된다
+    await place(page, 1, 2)
+    await page.reload()
+    await expect(at(page, '4,1')).toBeVisible()
+    await expect(at(page, '1,2')).toBeVisible()
+
+    // 그 뒤에 다른 탭이 이 회로를 바꾸면 따라간다
+    await open(other)
+    await place(other, 6, 0)
+    await expect(at(page, '6,0')).toBeVisible()
+  })
+}
+
 test('공유받은 화면은 내 회로가 바뀌어도 그대로다', async ({ page, context }) => {
   const other = await context.newPage()
   await page.goto('/#/level/1-1/s/r1.I-1-0-1-0-657965_O-2-4-1-0-6c6964_n-3-2-1-0..4')

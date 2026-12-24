@@ -3,15 +3,15 @@ import { newBoard, score } from '../core/circuit.ts'
 import { expand } from '../core/expand.ts'
 import { grade, par } from '../core/grade.ts'
 import { runTrace } from '../core/trace.ts'
-import type { Circuit, GradeResult, LevelDef } from '../core/types.ts'
+import type { CaseResult, Circuit, GradeResult, LevelDef } from '../core/types.ts'
 import { Board } from './board/Board.tsx'
 import type { EditorConfig, Tool } from './logic/editor.ts'
-import { GUIDE_STEPS, type GuideStep, guideStep } from './logic/guide.ts'
+import { GUIDE_STEPS, type GuideStep, SELECT_HINT, guideStep } from './logic/guide.ts'
 import { titlesOf } from './logic/names.ts'
 import { Playhead } from './logic/playhead.ts'
 import { type Recording, traceRecording } from './logic/recording.ts'
 import { levelRows } from './logic/rows.ts'
-import { firstMismatch, reasons } from './logic/verdict.ts'
+import { firstMismatch, mismatchText, reasons } from './logic/verdict.ts'
 import { CasePanel, Hints } from './panels/CasePanel.tsx'
 import { Cleared } from './panels/Cleared.tsx'
 import { NodeBar } from './panels/NodeBar.tsx'
@@ -35,7 +35,7 @@ function record(level: LevelDef, circuit: Circuit, index: number): Recording {
 
 function toolHint(tool: Tool, chapter: number): string {
   if (tool === 'erase') return '누르거나 문질러서 지우세요'
-  if (tool === 'select') return '눌러서 고르세요. 고른 것을 끌면 옮겨지고, 고르지 않은 것을 끌면 선이 이어져요'
+  if (tool === 'select') return SELECT_HINT
   return chapter > 1
     ? '빈 칸을 눌러 놓고 끌어서 이으세요. 선을 누르면 흥분과 억제가 바뀌어요'
     : '빈 칸을 눌러 놓고, 부품에서 부품으로 끌어 이으세요'
@@ -46,11 +46,13 @@ function Guide({ guide }: { guide: GuideStep }) {
 }
 
 /** 실패한 이유와, 예시와 처음 달라지는 틱으로 가는 버튼 */
-function Failure({ lines, tick, onGo }: { lines: string[]; tick: number | null; onGo(tick: number): void }) {
-  const where = tick === null ? [] : [`${tick}틱에서 예시와 처음 달라져요`]
+function Failure({ level, result, tick, onGo }: {
+  level: LevelDef; result: CaseResult; tick: number | null; onGo(tick: number): void
+}) {
+  const where = tick === null ? [] : [mismatchText(level, result, tick)]
   return (
     <>
-      <p className={p.reason} data-testid="reason"><b>실패</b> {[...lines, ...where].join('. ')}</p>
+      <p className={p.reason} data-testid="reason"><b>실패</b> {[...reasons(level, result), ...where].join('. ')}</p>
       {tick !== null && <button className={p.goTick} onClick={() => onGo(tick)}>{tick}틱으로 가기</button>}
     </>
   )
@@ -98,7 +100,7 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
     openCase(next.cases.findIndex((c) => !c.ok), next)
   }
 
-  const failed = result && !result.cases[index].ok ? reasons(level, result.cases[index]) : null
+  const failed = result && !result.cases[index].ok ? result.cases[index] : null
   const mismatch = useMemo(() => result && firstMismatch(level, result.cases[index], rows), [level, result, index, rows])
   const guide = level.id === '1-1' && !result?.ok ? guideStep(circuit, editor.tool) : null
   const message = notice ? <p data-testid="notice">{notice.text}</p>
@@ -116,7 +118,7 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
         <Board
           store={store} editor={editor} rec={rec} playhead={playhead} shoots={false} onFire={() => {}} spotRef={spotRef}
           cue={guide?.cue ?? null} message={message} hushed={notice !== null}
-          verdict={failed && <Failure lines={failed} tick={mismatch} onGo={(t) => playhead.seek(t)} />}
+          verdict={failed && <Failure level={level} result={failed} tick={mismatch} onGo={(t) => playhead.seek(t)} />}
           bar={editor.selection.length > 0 && <NodeBar editor={editor} dispatch={store.dispatch} onCopy={copy} />}
         />
         <ToolBar
@@ -137,7 +139,7 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
       <aside className={s.side}>
         {result?.ok && !closed && (
           <Cleared
-            level={level} score={result.score} par={par(level)} best={best ?? result.score} onNext={onNext} onExit={onExit}
+            level={level} score={result.score} par={par(level)} best={best} onNext={onNext} onExit={onExit}
             onClose={() => setClosed(true)}
           />
         )}

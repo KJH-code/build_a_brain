@@ -12,6 +12,9 @@ export const MAX_WIRES = 2000
 export const MAX_LABEL = 40
 export const SEED_MAX = 9
 
+/** 자유 편집 판의 크기 */
+export const FREE_BOARD = { cols: 24, rows: 14 }
+
 export type Board = Pick<LevelDef, 'cols' | 'rows' | 'inputs' | 'outputs'>
 
 export interface NodeSpec {
@@ -76,6 +79,17 @@ export function canPlace(
     const f = footprint(n.kind)
     return gx + w <= n.gx || n.gx + f.w <= gx || gy + h <= n.gy || n.gy + f.h <= gy
   })
+}
+
+/** 통째로 판 안에 있는 부품과 그 사이의 선만 남긴다. 버릴 것이 없으면 받은 회로 그대로다 */
+export function cropCircuit(c: Circuit, cols: number, rows: number): Circuit {
+  const nodes = c.nodes.filter(({ kind, gx, gy }) => {
+    const { w, h } = footprint(kind)
+    return gx >= 0 && gy >= 0 && gx + w <= cols && gy + h <= rows
+  })
+  if (nodes.length === c.nodes.length) return c
+  const left = new Set(nodes.map((n) => n.id))
+  return { ...c, nodes, wires: c.wires.filter((x) => left.has(x.src) && left.has(x.dst)) }
 }
 
 // ---------- 노드 ----------

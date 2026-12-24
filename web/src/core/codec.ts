@@ -1,5 +1,6 @@
 import {
-  MAX_LABEL, MAX_NODES, MAX_WIRES, SEED_MAX, addNode, connect, footprint, inPorts, newBoard, outPorts,
+  FREE_BOARD, MAX_LABEL, MAX_NODES, MAX_WIRES, SEED_MAX, addNode, connect, cropCircuit, footprint, inPorts,
+  newBoard, outPorts,
 } from './circuit.ts'
 import { DELAY_MAX, DELAY_MIN, delayLength } from './expand.ts'
 import type {
@@ -164,7 +165,7 @@ export function decodeCircuit(text: string): Circuit | null {
   return nextId > MAX_NEXT_ID ? renumber(circuit) : circuit
 }
 
-// ---------- 레벨에 얹기 ----------
+// ---------- 판에 얹기 ----------
 
 /** 이 노드를 놓으려면 있어야 하는 도구. 플레이어가 놓을 수 없는 종류면 null */
 function toolFor(node: CircuitNode): PaletteItem | null {
@@ -212,4 +213,12 @@ export function loadOnto(level: LevelDef, saved: Circuit): Circuit | null {
     circuit = next
   }
   return circuit
+}
+
+/** 저장된 회로에서 자유 편집 판에 들어가는 부분 */
+export const cropFree = (saved: Circuit): Circuit => cropCircuit(saved, FREE_BOARD.cols, FREE_BOARD.rows)
+
+/** 저장된 회로를 자유 편집 판에 얹는다. 판 밖으로 나간 부품이 하나라도 있으면 null. */
+export function loadFree(saved: Circuit): Circuit | null {
+  return cropFree(saved) === saved ? saved : null
 }

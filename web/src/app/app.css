@@ -74,6 +74,16 @@
 }
 .shared-body { flex: 1; min-height: 0; overflow: auto; }
 
+/* ---------- 내 회로 ---------- */
+
+/* 좁은 화면은 문서가 스크롤되고, 넓은 화면은 띠가 쓰고 남은 높이에 맞춘다 */
+.own { display: flex; flex-direction: column; min-height: 100%; }
+.own-body { flex: 1; min-height: 0; }
+.own-warning { padding: 10px 0; color: var(--fail); }
+@media (min-width: 960px) {
+  .own { height: 100%; }
+}
+
 /* ---------- 안내 ---------- */
 
 .notice {

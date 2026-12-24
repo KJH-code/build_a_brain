@@ -125,14 +125,16 @@ export function Timeline({ rows, first, last, settle, mismatch = null, playhead 
   const width = Math.max(count * w, settle === null ? room : 0)
   const height = RULER + rows.length * ROW
 
+  const dragging = useRef(false)
   // 커서가 보이는 범위를 벗어나면 따라간다
   useLayoutEffect(() => {
     const el = scroller.current!
     const follow = () => {
       const x = (playhead.tick - first) * w
       const margin = Math.min(48, room / 4)
-      // 보이지 않던 틱으로 건너뛰면 앞뒤가 함께 보이게 가운데에 둔다
-      if (x + w <= el.scrollLeft || x >= el.scrollLeft + room) el.scrollLeft = x - room / 2
+      const hidden = x + w <= el.scrollLeft || x >= el.scrollLeft + room
+      // 보이지 않던 틱으로 건너뛰면 앞뒤가 함께 보이게 가운데에 둔다. 끄는 중에는 넘어간 만큼만 따라간다
+      if (hidden && !dragging.current) el.scrollLeft = x - room / 2
       else if (x < el.scrollLeft + margin) el.scrollLeft = x - margin
       else if (x + w > el.scrollLeft + room - margin) el.scrollLeft = x + w - room + margin
     }
@@ -168,8 +170,10 @@ export function Timeline({ rows, first, last, settle, mismatch = null, playhead 
         onPointerDown={(e) => {
           if (e.button !== 0) return
           e.currentTarget.setPointerCapture(e.pointerId)
+          dragging.current = true
           seek(e)
         }}
+        onLostPointerCapture={() => { dragging.current = false }}
         onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) seek(e) }}
       >
         {room > 0 && <Tracks rows={rows} first={first} last={last} settle={settle} w={w} width={width} />}

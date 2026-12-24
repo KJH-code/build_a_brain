@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { decodeCircuit, loadOnto } from '../core/codec.ts'
+import { cropFree, decodeCircuit, encodeCircuit, loadFree, loadOnto } from '../core/codec.ts'
 import type { Circuit } from '../core/types.ts'
 import { findLevel } from '../levels/index.ts'
 import { SAVE_KEY, SaveStore, type StorageLike } from './storage.ts'
@@ -16,8 +16,10 @@ function openStorage(): StorageLike | null {
 /** 이 레벨 판에 얹은 회로. 자유 편집이면 levelId 는 null. 열 수 없으면 null */
 export function openCircuit(levelId: string | null, code: string | null): Circuit | null {
   const circuit = code === null ? null : decodeCircuit(code)
-  const level = levelId === null ? undefined : findLevel(levelId)
-  return circuit && level ? loadOnto(level, circuit) : circuit
+  if (!circuit) return null
+  if (levelId === null) return loadFree(circuit)
+  const level = findLevel(levelId)
+  return level ? loadOnto(level, circuit) : circuit
 }
 
 /** 고정 장치 말고 플레이어가 놓거나 이은 것이 있는가 */
@@ -25,7 +27,14 @@ export function hasWork(circuit: Circuit | null): boolean {
   return circuit !== null && (circuit.wires.length > 0 || circuit.nodes.some((n) => !n.locked))
 }
 
-export const store = new SaveStore(openStorage(), (id, code) => openCircuit(id, code) !== null)
+/** 내 저장본의 회로를 읽는다. 자유 편집에 판 밖의 부품이 있으면 판 안의 것만 살린다 */
+function readCircuit(levelId: string | null, code: string): string | null {
+  if (openCircuit(levelId, code)) return code
+  const circuit = levelId === null ? decodeCircuit(code) : null
+  return circuit && encodeCircuit(cropFree(circuit))
+}
+
+export const store = new SaveStore(openStorage(), readCircuit)
 
 window.addEventListener('pagehide', store.flush)
 document.addEventListener('visibilitychange', () => {

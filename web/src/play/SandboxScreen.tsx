@@ -1,8 +1,9 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
-import { emptyCircuit, score } from '../core/circuit.ts'
+import { FREE_BOARD, emptyCircuit, score } from '../core/circuit.ts'
 import type { Circuit } from '../core/types.ts'
 import { Board } from './board/Board.tsx'
 import type { EditorConfig } from './logic/editor.ts'
+import { SELECT_HINT } from './logic/guide.ts'
 import { Playhead } from './logic/playhead.ts'
 import { LiveRun } from './logic/recording.ts'
 import { freeRows } from './logic/rows.ts'
@@ -17,7 +18,7 @@ import s from './screen.module.css'
 import { usePlayback, useShortcuts, useWorkbench } from './useWorkbench.ts'
 
 const CONFIG: EditorConfig = {
-  cols: 24, rows: 14, titles: {}, parts: ['neuron', 'seed', 'delay', 'memory', 'input', 'output', 'tonic'],
+  ...FREE_BOARD, titles: {}, parts: ['neuron', 'seed', 'delay', 'memory', 'input', 'output', 'tonic'],
 }
 
 /** 기록이 늘어날 때마다 다시 그리는 부분을 여기로 가둔다 */
@@ -54,7 +55,7 @@ export function SandboxScreen({ initial, onChange, onExit, onShare }: SandboxScr
   const hint = moving ? '옮길 칸을 누르거나 고른 것을 끌어 옮기세요'
     : playing ? '입력을 누르면 다음 틱에 1발 들어가요'
       : tool === 'erase' ? '누르거나 문질러서 지우세요'
-        : tool === 'select' ? '눌러서 고르세요. 고른 것을 끌면 옮겨지고, 고르지 않은 것을 끌면 선이 이어져요'
+        : tool === 'select' ? SELECT_HINT
           : '빈 칸을 눌러 놓고 끌어서 이으세요. 선을 누르면 흥분과 억제가 바뀌어요'
 
   return (

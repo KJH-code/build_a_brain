@@ -414,3 +414,60 @@ test('실패하면 예시와 처음 달라지는 틱에 세우고 표시한다',
   await expect(mark).toHaveCount(0)
   await expect(go).toHaveCount(0)
 })
+
+test('타임라인을 끄는 동안에는 가운데로 건너뛰지 않는다', async ({ page }) => {
+  test.skip(isTouch(), '마우스로 끄는 넓은 화면에서 본다')
+  await openLevel(page, '5-5')
+  const track = page.getByTestId('timeline')
+  const view = (await track.locator('xpath=..').boundingBox())!
+  const y = view.y + view.height / 2
+  const tick = async () => Number(await page.getByTestId('tick').textContent())
+  const right = view.x + view.width
+  await page.mouse.move(right - 200, y)
+  await page.mouse.down()
+  await page.mouse.move(right - 60, y)
+  let before = await tick()
+  // 보이는 범위를 조금 넘겨 끌면 넘긴 만큼씩만 따라간다
+  for (const over of [15, 16, 17]) {
+    await page.mouse.move(right + over, y)
+    const now = await tick()
+    expect(now).toBeGreaterThan(before)
+    expect(now - before).toBeLessThanOrEqual(15)
+    before = now
+  }
+  await page.mouse.up()
+
+  // 버튼으로 보이지 않는 틱에 건너뛰면 그 틱이 보인다
+  await page.getByRole('button', { name: '처음으로' }).click()
+  await expect.poll(() => track.locator('xpath=..').evaluate((el) => el.scrollLeft)).toBe(0)
+})
+
+test('창을 포인터로 닫으면 스페이스가 재생이고, 키보드로 닫으면 연 버튼으로 돌아간다', async ({ page }) => {
+  await openAskDialog(page)
+  const dialog = page.getByRole('dialog')
+  const opener = page.getByRole('button', { name: '내 회로로 가져오기' })
+  await dialog.getByRole('button', { name: '그대로 두기' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(opener).not.toBeFocused()
+  await page.keyboard.press(' ')
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '정지' })).toBeVisible()
+
+  for (const close of [
+    () => page.keyboard.press('Escape'),
+    async () => {
+      // 창 안을 눌러 본 뒤에 키보드로 닫아도 같다
+      await dialog.getByRole('heading').click()
+      await dialog.getByRole('button', { name: '그대로 두기' }).focus()
+      await page.keyboard.press('Enter')
+    },
+  ]) {
+    await opener.focus()
+    await page.keyboard.press('Enter')
+    await expect(dialog).toBeVisible()
+    expect(await page.evaluate(() => document.activeElement?.closest('dialog') !== null)).toBe(true)
+    await close()
+    await expect(dialog).toHaveCount(0)
+    await expect(opener).toBeFocused()
+  }
+})

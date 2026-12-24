@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { findLevel, LEVELS } from '../levels/index.ts'
 import {
-  MAX_NODES, MAX_WIRES, addNode, connect, copyNodes, emptyCircuit, inPorts, moveNodes, newBoard, outPorts,
+  FREE_BOARD, MAX_NODES, MAX_WIRES, addNode, connect, copyNodes, emptyCircuit, inPorts, moveNodes, newBoard, outPorts,
   pasteNodes, removeNodes, removeWire, setLength, setSeed, toggleWire,
 } from './circuit.ts'
-import { decodeCircuit, encodeCircuit, loadOnto } from './codec.ts'
+import { cropFree, decodeCircuit, encodeCircuit, loadFree, loadOnto } from './codec.ts'
 import { expand } from './expand.ts'
 import { grade } from './grade.ts'
 import type { Circuit, NodeKind } from './types.ts'
@@ -164,6 +164,40 @@ describe('받아들인 회로는 편집한 뒤에도 다시 열린다', () => {
   it('평범한 번호는 빈 번호가 있어도 건드리지 않는다', () => {
     const text = 'r1.n-5-0-0-0_n-zz-2-0-0.5-zz-0.1000'
     expect(encodeCircuit(decodeCircuit(text)!)).toBe(text)
+  })
+})
+
+describe('loadFree', () => {
+  const { cols, rows } = FREE_BOARD
+  const only = (kind: NodeKind, gx: number, gy: number): Circuit => ({
+    nodes: [{ id: 1, kind, gx, gy, seed: 0, label: '', locked: false }], wires: [], nextId: 2,
+  })
+
+  it('판 안의 회로는 그대로 돌려준다', () => {
+    for (const c of [emptyCircuit(), everything(), only('neuron', cols - 1, rows - 1), only('memory', cols - 2, rows - 2)]) {
+      expect(loadFree(c)).toBe(c)
+    }
+  })
+
+  it('부품이 하나라도 판 밖으로 나가면 null', () => {
+    for (const c of [only('neuron', cols, 0), only('neuron', 0, rows), only('memory', cols - 1, 0), only('memory', 0, rows - 1)]) {
+      expect(loadFree(c)).toBeNull()
+    }
+  })
+})
+
+describe('cropFree', () => {
+  it('판 안의 부품과 그 사이의 선만 남긴다. 걸친 기억은 버린다', () => {
+    // 자기 고리, 판 안끼리, 판 밖으로, 판 밖에서, 판 밖끼리
+    const c = decodeCircuit('r1.n-1-0-0-0_n-2-n-d-0_n-3-o-0-0_m-4-n-2-0.1-1-1_1-2-0_1-3-0_4-1-4_4-3-4.9')!
+    expect(encodeCircuit(cropFree(c))).toBe('r1.n-1-0-0-0_n-2-n-d-0.1-1-1_1-2-0.9')
+    expect(loadFree(cropFree(c))).not.toBeNull()
+  })
+
+  it('모두 판 밖이면 빈 회로고, 모두 안이면 그대로다', () => {
+    expect(cropFree(decodeCircuit('r1.n-1-o-0-0.1-1-0.2')!)).toEqual({ ...emptyCircuit(), nextId: 2 })
+    const c = everything()
+    expect(cropFree(c)).toBe(c)
   })
 })
 

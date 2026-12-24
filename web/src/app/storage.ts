@@ -5,6 +5,8 @@ import { betterScore } from './progress.ts'
 export const SAVE_KEY = 'reflex/v1'
 /** 읽지 못한 저장본을 덮어쓰기 전에 옮겨 두는 곳 */
 export const BROKEN_KEY = 'reflex/v1/broken'
+/** 옮겨 둔 저장본의 자리. 앞이 최근 것이다 */
+const BROKEN_KEYS = [BROKEN_KEY, `${BROKEN_KEY}/2`, `${BROKEN_KEY}/3`]
 const PROBE_KEY = 'reflex/v1/probe'
 const VERSION = 1
 const SAVE_DELAY = 300
@@ -30,10 +32,10 @@ export interface Changes {
   sandbox?: string
 }
 
-/** 이 레벨(자유 편집이면 null)에서 열 수 있는 회로 코드인가 */
-export type CircuitCheck = (levelId: string | null, code: string) => boolean
+/** 이 레벨(자유 편집이면 null)에서 열 수 있는 회로 코드. 일부만 살렸으면 살린 것의 코드이고, 열 수 없으면 null */
+export type CircuitReader = (levelId: string | null, code: string) => string | null
 
-const decodes: CircuitCheck = (_id, code) => decodeCircuit(code) !== null
+const decodes: CircuitReader = (_id, code) => (decodeCircuit(code) ? code : null)
 
 const EMPTY_RECORD: LevelRecord = { circuit: null, best: null, cleared: false }
 export const EMPTY_SAVE: SaveData = { levels: new Map(), sandbox: null }
@@ -44,7 +46,7 @@ const isObject = (x: unknown): x is Record<string, unknown> =>
 const isCount = (x: unknown): x is number => Number.isSafeInteger(x) && (x as number) >= 0
 
 /** 읽을 수 있는 것은 모두 살린다. 하나라도 버렸으면 damaged */
-export function parseSave(text: string | null, check: CircuitCheck = decodes): { data: SaveData; damaged: boolean } {
+export function parseSave(text: string | null, read: CircuitReader = decodes): { data: SaveData; damaged: boolean } {
   if (text === null) return { data: EMPTY_SAVE, damaged: false }
   let raw: unknown
   try {
@@ -61,7 +63,9 @@ export function parseSave(text: string | null, check: CircuitCheck = decodes): {
   }
   const readCircuit = (id: string | null, x: unknown): string | null => {
     if (x === null || x === undefined) return null
-    return typeof x === 'string' && check(id, x) ? x : lose()
+    const code = typeof x === 'string' ? read(id, x) : null
+    if (code !== x) lose()
+    return code
   }
   const readScore = (x: unknown): Score | null => {
     if (x === null || x === undefined) return null
@@ -125,6 +129,8 @@ export interface SaveState {
   canSave: boolean
   /** 저장소에 읽지 못한 부분이 있다 */
   damaged: boolean
+  /** 저장본 자체가 없다. 아직 저장한 적이 없거나 진행을 모두 지웠다 */
+  erased: boolean
 }
 
 function canWrite(storage: StorageLike | null): boolean {
@@ -137,22 +143,64 @@ function canWrite(storage: StorageLike | null): boolean {
   }
 }
 
+type Slots = readonly (string | null)[]
+
+function putBroken(storage: StorageLike, i: number, text: string | null) {
+  if (text === null) storage.removeItem(BROKEN_KEYS[i])
+  else storage.setItem(BROKEN_KEYS[i], text)
+}
+
+/**
+ * 저장본을 쓴다. broken 은 지금 저장소에 있는 읽지 못한 원본이고, 덮어쓰기 전에 맨 앞자리로 옮긴다.
+ * 자리가 모자라면 오래된 백업부터 버리며 다시 쓴다. 가장 최근 백업은 버리지 않는다.
+ * 그래도 모자라면 있던 것을 모두 그대로 두고 예외를 던진다.
+ */
+function writeSave(storage: StorageLike, text: string, broken: string | null) {
+  const old: Slots = BROKEN_KEYS.map((key) => storage.getItem(key))
+  const rest = old.filter((x) => x !== null && x !== broken)
+  const backups = (broken === null ? rest : [broken, ...rest]).slice(0, BROKEN_KEYS.length)
+
+  const attempt = (keep: number) => {
+    const next: Slots = BROKEN_KEYS.map((_, i) => (i < keep ? backups[i] : null))
+    // 뒷자리부터 쓴다. 되돌릴 때는 거꾸로 간다: 모두 방금 지나온 상태라 자리가 모자라지 않는다
+    let i = BROKEN_KEYS.length
+    try {
+      while (--i >= 0) if (next[i] !== old[i]) putBroken(storage, i, next[i])
+      storage.setItem(SAVE_KEY, text)
+    } catch (error) {
+      while (++i < BROKEN_KEYS.length) if (next[i] !== old[i]) putBroken(storage, i, old[i])
+      throw error
+    }
+  }
+
+  for (let keep = backups.length; ; keep--) {
+    try {
+      return attempt(keep)
+    } catch (error) {
+      if (keep <= 1) throw error
+      // 있던 것을 그대로 다시 쓰지도 못하면 자리 탓이 아니다. 백업을 버려도 소용없다
+      const i = old.findIndex((x) => x !== null)
+      putBroken(storage, i, old[i])
+    }
+  }
+}
+
 /**
  * 쓸 때마다 저장소를 다시 읽어 바뀐 부분만 합친다. 그래서 다른 탭의 기록을 지우지 않는다.
  * 쓰지 못한 변경은 pending 에 남아, 저장할 수 없는 환경에서도 창이 열려 있는 동안은 이어진다.
  */
 export class SaveStore {
   private readonly storage: StorageLike | null
-  private readonly check: CircuitCheck
+  private readonly read: CircuitReader
   private pending: { levels: Map<string, Partial<LevelRecord>>; sandbox?: string } = { levels: new Map() }
   private timer: ReturnType<typeof setTimeout> | undefined
   private readonly listeners = new Set<() => void>()
   private state: SaveState
 
-  constructor(storage: StorageLike | null, check: CircuitCheck = decodes) {
+  constructor(storage: StorageLike | null, read: CircuitReader = decodes) {
     this.storage = storage
-    this.check = check
-    this.state = { data: EMPTY_SAVE, canSave: canWrite(storage), damaged: false }
+    this.read = read
+    this.state = { data: EMPTY_SAVE, canSave: canWrite(storage), damaged: false, erased: false }
     this.reload()
   }
 
@@ -200,12 +248,11 @@ export class SaveStore {
     if (this.pending.levels.size === 0 && this.pending.sandbox === undefined) return
     try {
       const text = this.storage!.getItem(SAVE_KEY)
-      const { data, damaged } = parseSave(text, this.check)
+      const { data, damaged } = parseSave(text, this.read)
       const merged = applyChanges(data, this.pending)
-      if (damaged) this.storage!.setItem(BROKEN_KEY, text!)
-      this.storage!.setItem(SAVE_KEY, serializeSave(merged))
+      writeSave(this.storage!, serializeSave(merged), damaged ? text : null)
       this.pending = { levels: new Map() }
-      this.publish({ data: merged, canSave: true, damaged: false })
+      this.publish({ data: merged, canSave: true, damaged: false, erased: false })
     } catch {
       this.publish({ ...this.state, data: applyChanges(this.state.data, this.pending), canSave: false })
     }
@@ -214,8 +261,9 @@ export class SaveStore {
   /** 다른 탭이 쓴 것을 받아들인다 */
   readonly reload = () => {
     try {
-      const { data, damaged } = parseSave(this.storage!.getItem(SAVE_KEY), this.check)
-      this.publish({ ...this.state, data: applyChanges(data, this.pending), damaged })
+      const text = this.storage!.getItem(SAVE_KEY)
+      const { data, damaged } = parseSave(text, this.read)
+      this.publish({ ...this.state, data: applyChanges(data, this.pending), damaged, erased: text === null })
     } catch {
       this.publish({ ...this.state, canSave: false })
     }
@@ -227,10 +275,10 @@ export class SaveStore {
     this.pending = { levels: new Map() }
     try {
       this.storage!.removeItem(SAVE_KEY)
-      this.storage!.removeItem(BROKEN_KEY)
-      this.publish({ ...this.state, data: EMPTY_SAVE, damaged: false })
+      for (const key of BROKEN_KEYS) this.storage!.removeItem(key)
+      this.publish({ ...this.state, data: EMPTY_SAVE, damaged: false, erased: true })
     } catch {
-      this.publish({ data: EMPTY_SAVE, canSave: false, damaged: false })
+      this.publish({ data: EMPTY_SAVE, canSave: false, damaged: false, erased: true })
     }
   }
 

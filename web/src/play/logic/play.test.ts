@@ -11,7 +11,7 @@ import { KIND_NAME, josa, titlesOf } from './names.ts'
 import { Playhead, advance } from './playhead.ts'
 import { LiveRun, activeWires, liveLook, traceRecording } from './recording.ts'
 import { levelRows } from './rows.ts'
-import { firstMismatch, reasons, wantText } from './verdict.ts'
+import { firstMismatch, mismatchText, reasons, wantText } from './verdict.ts'
 
 const link = (c: Circuit, src: number, dst: number) => connect(c, src, 'out', dst, 'in')!
 
@@ -149,6 +149,38 @@ describe('타임라인과 판정', () => {
     const cut = { ...reference, wires: reference.wires.filter((w) => w.src !== copy.id || w.dst !== copy.id) }
     expect(cut.wires).toHaveLength(reference.wires.length - 1)
     expect(mismatches('5-3', cut)[1]).toBe(160)
+  })
+  it.each(LEVELS)('$id: 처음 달라진다고 말한 틱보다 앞서 달라 보이는 곳이 없다', (level) => {
+    const { reference } = level
+    const cuts = reference.wires.map((_, i) => ({ ...reference, wires: reference.wires.filter((__, k) => k !== i) }))
+    const run = (c: Circuit, i: number) => {
+      const ex = expand(c)
+      return traceRecording(ex, runTrace(ex.net, level.cases[i].inputs, level.end), level.settle)
+    }
+    const examples = level.cases.map((_, i) => run(reference, i))
+    let checked = 0
+    // 입력을 출력에 바로 이으면 너무 일찍 도착하는 레벨도 있다
+    const board = newBoard(level)
+    const ends = (kind: string) => board.nodes.filter((n) => n.kind === kind).map((n) => n.id)
+    const direct = ends('input').flatMap((a) => ends('output').map((b) => link(board, a, b)))
+    for (const circuit of [board, ...direct, ...cuts]) {
+      grade(level, circuit).cases.forEach((result, i) => {
+        const rows = levelRows(level, circuit, run(circuit, i), examples[i])
+        const tick = firstMismatch(level, result, rows)
+        if (tick === null) return
+        const text = mismatchText(level, result, tick)
+        const said = /^(세기 시작한 뒤로는 )?(.*[이가] )?(\d+)틱에서 예시와 처음 달라져요$/.exec(text)!
+        // 타임라인에 보이는 그대로: 말한 출력(말이 없으면 모든 출력)이 받은 수가 예시와 다른 첫 틱
+        const outputs = level.outputs.filter(({ title }) => !said[2] || said[2].includes(`"${title}"`))
+        expect(outputs).not.toHaveLength(0)
+        const shown = (key: string, t: number) => rows.find((r) => r.key === key)!.marks.find((m) => m.t === t)?.n ?? 0
+        let t = said[1] ? level.settle : 0
+        while (outputs.every(({ name }) => shown(`out:${name}`, t) === shown(`ref:${name}`, t))) t++
+        expect([text, t]).toEqual([text, Number(said[3])])
+        checked++
+      })
+    }
+    expect(checked).toBeGreaterThan(0)
   })
   it('출력이 여럿이면 개수가 틀린 것 가운데 가장 이른 틱이다', () => {
     const level = { outputs: ['a', 'b', 'c'].map((name) => ({ name, title: name, gx: 0, gy: 0 })), settle: 2, end: 9 }

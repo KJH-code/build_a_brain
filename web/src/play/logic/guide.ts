@@ -15,6 +15,9 @@ export interface GuideStep {
 
 export const GUIDE_STEPS = 4
 
+/** 고르기 도구를 들었을 때의 안내 */
+export const SELECT_HINT = '빈 곳에서 끌면 여럿을 골라요. 고른 것을 끌면 옮겨지고, 다른 것을 끌면 이어져요'
+
 function spread(c: Circuit, from: number, way: 'on' | 'back'): Set<number> {
   const seen = new Set([from])
   for (const id of seen) {

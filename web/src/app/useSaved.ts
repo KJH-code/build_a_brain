@@ -5,9 +5,12 @@ import { findLevel } from '../levels/index.ts'
 import { sameCircuit } from './storage.ts'
 import { openCircuit, store } from './store.ts'
 
-/** 지금 저장된 회로로 열었을 때 보일 판. 자유 편집이면 levelId 는 null */
+/** 저장된 회로 코드. 자유 편집이면 levelId 는 null */
+const savedCode = (levelId: string | null) => (levelId === null ? store.sandbox() : store.record(levelId).circuit)
+
+/** 지금 저장된 회로로 열었을 때 보일 판 */
 function savedBoard(levelId: string | null): Circuit {
-  const saved = openCircuit(levelId, levelId === null ? store.sandbox() : store.record(levelId).circuit)
+  const saved = openCircuit(levelId, savedCode(levelId))
   const level = levelId === null ? undefined : findLevel(levelId)
   return saved ?? (level ? newBoard(level) : emptyCircuit())
 }
@@ -26,7 +29,10 @@ export function useSaved(levelId: string | null) {
   useEffect(() => {
     const check = () => {
       // 읽을 수 없는 저장이 들어왔다고 보고 있던 회로를 치우지 않는다
-      if (store.getState().damaged) return
+      const { damaged, erased } = store.getState()
+      if (damaged) return
+      // 저장본은 있는데 이 회로만 없으면 지운 것이 아니라 잃은 것이다. 다음 편집이 회로 전체를 다시 저장한다
+      if (!erased && savedCode(levelId) === null) return
       const circuit = savedBoard(levelId)
       if (sameCircuit(circuit, shown.current)) return
       shown.current = circuit

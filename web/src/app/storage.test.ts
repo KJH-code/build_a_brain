@@ -187,12 +187,147 @@ describe('SaveStore', () => {
     expect(store.getState().canSave).toBe(false)
   })
 
+  /** 저장이 text 로 깨진 뒤 다음 저장이 그것을 옮겨 두게 한다 */
+  const breakWith = (storage: FakeStorage, text: string) => {
+    storage.items.set(SAVE_KEY, text)
+    new SaveStore(storage).saveClear(first.id, score, solved)
+  }
+  const kept = (storage: FakeStorage) => (
+    [...storage.items].filter(([key]) => key.startsWith(BROKEN_KEY)).map(([, text]) => text).sort()
+  )
+
+  it('서로 다른 깨진 저장본을 최근 3개까지 남긴다', () => {
+    const storage = new FakeStorage()
+    // 하나만 남기던 때의 백업
+    storage.setItem(BROKEN_KEY, '{a')
+    breakWith(storage, '{b')
+    expect(kept(storage)).toEqual(['{a', '{b'])
+    breakWith(storage, '{c')
+    expect(kept(storage)).toEqual(['{a', '{b', '{c'])
+    breakWith(storage, '{d')
+    expect(kept(storage)).toEqual(['{b', '{c', '{d'])
+    expect(storage.getItem(BROKEN_KEY)).toBe('{d')
+  })
+
+  it('같은 깨진 저장본은 두 번 넣지 않고 가장 최근 것으로 친다', () => {
+    const storage = new FakeStorage()
+    for (const text of ['{a', '{a', '{b', '{c', '{a']) breakWith(storage, text)
+    expect(kept(storage)).toEqual(['{a', '{b', '{c'])
+    breakWith(storage, '{d')
+    expect(kept(storage)).toEqual(['{a', '{c', '{d'])
+  })
+
+  /** 글자 수가 한도를 넘으면 쓰지 못하는 저장소. 브라우저와 같게 키의 길이도 센다 */
+  class SmallStorage extends FakeStorage {
+    room: number
+    constructor(room: number) {
+      super()
+      this.room = room
+    }
+    setItem(key: string, value: string) {
+      const next = new Map(this.items).set(key, value)
+      if ([...next].reduce((sum, [k, text]) => sum + k.length + text.length, 0) > this.room) throw new Error('QuotaExceededError')
+      super.setItem(key, value)
+    }
+  }
+  const big = (name: string, size: number) => `{${name}`.padEnd(size, name)
+
+  it('자리가 모자라면 오래된 백업을 버리고 지금 회로를 저장한다', () => {
+    const storage = new SmallStorage(5_242_880)
+    breakWith(storage, big('a', 2_000_000))
+    storage.setItem(SAVE_KEY, big('b', 2_000_000))
+    const store = new SaveStore(storage)
+    store.saveCircuit(first.id, solved)
+    store.flush()
+    expect(store.getState().canSave).toBe(true)
+    expect(saved(storage).data.levels.get(first.id)?.circuit).toBe(code)
+    expect(kept(storage)).toEqual([big('b', 2_000_000)])
+  })
+
+  it('버리는 것은 모자란 만큼, 오래된 것부터다', () => {
+    const storage = new SmallStorage(10_000)
+    for (const name of ['a', 'b', 'c']) breakWith(storage, big(name, 2_000))
+    breakWith(storage, big('d', 3_500))
+    // 원본과 백업이 잠시 함께 있어야 한다: 3500 두 번에 2000 하나까지 들어간다
+    expect(kept(storage)).toEqual([big('c', 2_000), big('d', 3_500)])
+    breakWith(storage, big('e', 4_000))
+    expect(kept(storage)).toEqual([big('e', 4_000)])
+  })
+
+  it('본 저장을 쓸 자리가 모자라도 오래된 백업을 버리고, 가장 최근 백업은 남긴다', () => {
+    const storage = new SmallStorage(100_000)
+    for (const text of ['{a', '{b', '{c']) breakWith(storage, big(text[1], 1_000))
+    const size = () => [...storage.items].reduce((sum, [key, text]) => sum + key.length + text.length, 0)
+    // 백업 하나를 버리면 들어가는 자리만 남긴다
+    storage.room = size()
+    const store = new SaveStore(storage)
+    store.saveSandbox(solved)
+    store.flush()
+    expect(store.getState().canSave).toBe(true)
+    expect(kept(storage)).toEqual([big('b', 1_000), big('c', 1_000)])
+    // 다 버려도 모자라면 버린 것을 돌려놓고 저장하지 못했다고 알린다
+    const before = new Map(storage.items)
+    storage.room = size()
+    for (let n = 0; n < 60; n++) store.saveCircuit(`9-${n}`, second.reference)
+    store.flush()
+    expect(store.getState().canSave).toBe(false)
+    expect(storage.items).toEqual(before)
+  })
+
+  it('옮긴 뒤에 본 저장을 쓰지 못하면 크기가 서로 달라도 모두 제자리로 돌린다', () => {
+    const storage = new SmallStorage(100_000)
+    for (const [name, size] of [['c', 3_000], ['b', 100], ['a', 1_000]] as const) breakWith(storage, big(name, size))
+    storage.items.set(SAVE_KEY, big('n', 2_000))
+    const before = new Map(storage.items)
+    storage.room = [...before].reduce((sum, [key, text]) => sum + key.length + text.length, 0)
+    const store = new SaveStore(storage)
+    for (let n = 0; n < 300; n++) store.saveCircuit(`9-${n}`, second.reference)
+    store.flush()
+    expect(store.getState().canSave).toBe(false)
+    expect(storage.items).toEqual(before)
+  })
+
+  it('아무것도 쓸 수 없는 저장소에서는 백업을 버리지 않는다', () => {
+    const storage = new FakeStorage()
+    for (const text of ['{a', '{b', '{c']) breakWith(storage, text)
+    const before = new Map(storage.items)
+    storage.setItem = () => { throw new Error('QuotaExceededError') }
+    const store = new SaveStore(storage)
+    store.saveClear(first.id, score, solved)
+    expect(store.getState().canSave).toBe(false)
+    expect(storage.items).toEqual(before)
+  })
+
+  it('방금 깨진 원본을 옮겨 둘 자리가 끝내 없으면 원본도 백업도 그대로 둔다', () => {
+    const storage = new SmallStorage(100_000)
+    for (const text of ['{a', '{b']) breakWith(storage, text)
+    storage.items.set(SAVE_KEY, big('n', 60_000))
+    const before = new Map(storage.items)
+    const store = new SaveStore(storage)
+    store.saveCircuit(first.id, solved)
+    store.flush()
+    expect(store.getState().canSave).toBe(false)
+    expect(storage.items).toEqual(before)
+    storage.room = 200_000
+    store.flush()
+    expect(store.getState().canSave).toBe(true)
+    expect(kept(storage)).toEqual(['{a', '{b', big('n', 60_000)])
+  })
+
+  it('지우면 백업을 모두 지운다', () => {
+    const storage = new FakeStorage()
+    for (const text of ['{a', '{b', '{c']) breakWith(storage, text)
+    expect(kept(storage)).toHaveLength(3)
+    new SaveStore(storage).clear()
+    expect(storage.items.size).toBe(0)
+  })
+
   it('판에 맞지 않는 회로도 깨진 것으로 본다', () => {
     const storage = new FakeStorage()
     storage.setItem(SAVE_KEY, JSON.stringify({
       v: 1, levels: { '1-1': { circuit: code, best: null, cleared: true } }, sandbox: null,
     }))
-    const store = new SaveStore(storage, () => false)
+    const store = new SaveStore(storage, () => null)
     expect(store.getState().damaged).toBe(true)
     expect(store.record('1-1')).toEqual({ circuit: null, best: null, cleared: true })
   })

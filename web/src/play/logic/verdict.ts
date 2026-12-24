@@ -1,4 +1,5 @@
 import type { CaseResult, Expect, LevelDef } from '../../core/types.ts'
+import { josa } from './names.ts'
 import type { Row } from './rows.ts'
 
 /** 이 케이스에서 바라는 것: "눈꺼풀 1번" */
@@ -46,4 +47,21 @@ export function firstMismatch(
     if (pairs.some(([mine, example]) => mine.get(t) !== example.get(t))) return t
   }
   return null
+}
+
+/**
+ * firstMismatch 가 찾은 틱을 알리는 문장. 타임라인에는 더 앞에서도 달라 보일 수 있어, 어디서 찾았는지 밝힌다:
+ * 세기 전의 차이와, 도착한 때만 다르고 개수는 맞는 다른 출력의 차이는 찾지 않는다.
+ */
+export function mismatchText(
+  level: Pick<LevelDef, 'outputs' | 'settle'>, result: CaseResult, tick: number,
+): string {
+  const since = level.settle > 0 && tick >= level.settle ? '세기 시작한 뒤로는 ' : ''
+  const wrong = level.outputs.filter(({ name }) => (
+    result.early.length > 0 ? result.early.includes(name) : result.got[name].count !== result.want[name].count
+  ))
+  const who = wrong.length < level.outputs.length
+    ? `${wrong.map(({ title }) => `"${title}"`).join(', ')}${josa(wrong.at(-1)!.title, '이', '가').slice(-1)} `
+    : ''
+  return `${since}${who}${tick}틱에서 예시와 처음 달라져요`
 }
