@@ -55,8 +55,19 @@ async function boxOf(locator: Locator) {
   return box
 }
 
-/** 레벨 화면을 연다 */
+/** 모든 레벨을 깬 저장본을 심어 잠금을 푼다. 이미 저장본이 있으면 그대로 둔다 */
+export async function unlockLevels(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('reflex/v1')) return
+    const ids = [1, 2, 3, 4, 5].flatMap((chapter) => [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `${chapter}-${n}`))
+    const levels = Object.fromEntries(ids.map((id) => [id, { circuit: null, best: null, cleared: true }]))
+    localStorage.setItem('reflex/v1', JSON.stringify({ v: 1, levels, sandbox: null }))
+  })
+}
+
+/** 레벨 화면을 연다. 잠긴 레벨도 열린다 */
 export async function openLevel(page: Page, id: string): Promise<void> {
+  await unlockLevels(page)
   await page.goto(`/#/level/${id}`)
   await expect(page.getByTestId('board')).toBeVisible()
   await page.evaluate(() => document.fonts.ready)

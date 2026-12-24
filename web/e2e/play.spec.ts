@@ -206,8 +206,11 @@ test('복사한 것을 다른 레벨에 붙인다. 쓸 수 없는 부품은 이�
   await page.getByRole('button', { name: '붙여넣기' }).click()
   await expect(page.getByTestId('notice')).toHaveText('여기서는 지연선을 쓸 수 없다')
   await page.evaluate(() => { window.location.hash = '#/level/3-2' })
-  await page.getByRole('button', { name: '붙여넣기' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('한 번만')
+  // 저장된 회로가 그대로 있고, 거기에 하나가 더 붙는다
   await expect(page.locator('[data-kind="delay"]')).toHaveCount(1)
+  await page.getByRole('button', { name: '붙여넣기' }).click()
+  await expect(page.locator('[data-kind="delay"]')).toHaveCount(2)
 })
 
 test('키보드: 재생, 한 틱, 복사와 붙이기, 지우기, 되돌리기', async ({ page }) => {
@@ -271,4 +274,22 @@ test('움직임 줄이기면 신호가 선 위에서 이동하지 않는다', as
     look()
   }))
   expect(spots).toHaveLength(1)
+})
+
+test('통과하면 기록이 남고, 다시 열어도 회로가 그대로다', async ({ page }) => {
+  await openLevel(page, '1-1')
+  await wireNodes(page, 'eye', 'lid')
+  await verify(page)
+  await expect(page.getByTestId('cleared').getByRole('row', { name: /최고 기록/ })).toHaveText('최고 기록01')
+  await page.reload()
+  await expect(page.locator('[data-wire-index]')).toHaveCount(1)
+})
+
+test('공유받은 회로를 열어도 넘치지 않고, 바로 검증할 수 있다', async ({ page }) => {
+  const code = 'r1.I-1-0-1-0-657965_O-2-4-1-0-6c6964_n-3-2-1-0.1-3-0_3-2-0.4'
+  await page.goto(`/#/level/1-1/s/${code}`)
+  await expect(page.locator('[data-wire-index]')).toHaveCount(2)
+  if (!isTouch()) await expect(page.getByTestId('timeline')).toBeInViewport({ ratio: 0.99 })
+  await verify(page)
+  await expect(page.getByTestId('cleared')).toBeVisible()
 })

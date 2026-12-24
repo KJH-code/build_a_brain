@@ -17,7 +17,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) 312px;
     grid-template-rows: auto minmax(0, 1fr) auto;
-    height: 100dvh;
+    height: 100%;
     min-height: 600px;
   }
   .play > header, .free > header { grid-column: 1 / -1; }
