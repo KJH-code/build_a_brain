@@ -17,6 +17,8 @@ interface Recipe {
   /** 새로 놓는 노드 */
   placed: Record<string, [NodeKind, number, number, number?]>
   steps: Step[]
+  /** 마지막 힌트가 만드는 법 전체를 말한다 */
+  complete?: true
 }
 
 const recipes: Recipe[] = [
@@ -34,6 +36,7 @@ const recipes: Recipe[] = [
   },
   {
     id: '4-6',
+    complete: true,
     from: '4-5',
     at: [2, 0],
     pasted: ['x0', 'x1', 'x2', 'x3', 'req', 'kill', 'hold'],
@@ -50,13 +53,14 @@ const recipes: Recipe[] = [
   },
   {
     id: '5-5',
+    complete: true,
     from: '5-3',
     at: [4, 1],
     pasted: ['x', 'copy'],
     placed: { y: ['memory', 2, 4] },
     steps: [
-      ['B를 셋째 기억 블록에 담으세요', ['b', 'y.in']],
-      ['첫째에는 A를 넣', ['a', 'x.in']],
+      ['수 A를 첫째의 "넣기"에', ['a', 'x.in']],
+      ['수 B를 B의 "넣기"에', ['b', 'y.in']],
       ['첫째의 "뺐다"를 결과에', ['x.some', 'out']],
       ['시작을 B의 "빼기"에', ['go', 'y.take']],
       ['B의 "뺐다"를 첫째의 "빼기"에', ['y.some', 'x.take']],
@@ -95,6 +99,12 @@ describe.each(recipes)('$from 회로를 복사해 $id 을(를) 힌트대로 만�
 
   it('힌트에 적힌 것만 해도 통과한다', () => {
     const said = recipe.steps.filter(([phrase]) => text.includes(phrase))
+    expect(grade(level, follow(recipe, said)).ok).toBe(true)
+  })
+
+  it.runIf(recipe.complete)('마지막 힌트만 보고 만들어도 통과한다', () => {
+    const last = level.hints.at(-1)!
+    const said = recipe.steps.filter(([phrase]) => last.includes(phrase))
     expect(grade(level, follow(recipe, said)).ok).toBe(true)
   })
 
