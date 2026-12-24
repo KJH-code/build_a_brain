@@ -6,7 +6,7 @@ import { runTrace } from '../core/trace.ts'
 import type { Circuit, GradeResult, LevelDef } from '../core/types.ts'
 import { Board } from './board/Board.tsx'
 import type { EditorConfig, Tool } from './logic/editor.ts'
-import { GUIDE_STEPS, type GuideStep, guideStep } from './logic/guide.ts'
+import { GUIDE_STEPS, type GuideStep, SELECT_HINT, guideStep } from './logic/guide.ts'
 import { titlesOf } from './logic/names.ts'
 import { Playhead } from './logic/playhead.ts'
 import { type Recording, traceRecording } from './logic/recording.ts'
@@ -35,7 +35,7 @@ function record(level: LevelDef, circuit: Circuit, index: number): Recording {
 
 function toolHint(tool: Tool, chapter: number): string {
   if (tool === 'erase') return '누르거나 문질러서 지우세요'
-  if (tool === 'select') return '눌러서 고르세요. 고른 것을 끌면 옮겨지고, 고르지 않은 것을 끌면 선이 이어져요'
+  if (tool === 'select') return SELECT_HINT
   return chapter > 1
     ? '빈 칸을 눌러 놓고 끌어서 이으세요. 선을 누르면 흥분과 억제가 바뀌어요'
     : '빈 칸을 눌러 놓고, 부품에서 부품으로 끌어 이으세요'
