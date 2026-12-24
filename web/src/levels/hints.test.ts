@@ -102,7 +102,7 @@ describe.each(recipes)('$from 회로를 복사해 $id 을(를) 힌트대로 만�
     expect(grade(level, follow(recipe, said)).ok).toBe(true)
   })
 
-  it.runIf(recipe.complete)('마지막 힌트만 보고 만들어도 통과한다', () => {
+  if (recipe.complete) it('마지막 힌트만 보고 만들어도 통과한다', () => {
     const last = level.hints.at(-1)!
     const said = recipe.steps.filter(([phrase]) => last.includes(phrase))
     expect(grade(level, follow(recipe, said)).ok).toBe(true)
