@@ -31,6 +31,10 @@ interface Props {
   cue: Cue | null
   /** 판 위쪽 줄에 보일 말 */
   message: ReactNode
+  /** 실패한 이유. 넓은 화면에서는 message 자리에, 좁은 화면에서는 판 아래에 보인다 */
+  verdict: ReactNode
+  /** 알림이 떠 있어 넓은 화면에서도 message 를 먼저 보여야 하는가 */
+  hushed: boolean
   /** 선택한 노드의 조작줄 */
   bar: ReactNode
 }
@@ -57,7 +61,7 @@ const titleOf = (n: CircuitNode, titles: Titles) => (
   n.kind === 'input' || n.kind === 'output' || n.kind === 'tonic' ? nodeName(n, titles) : ''
 )
 
-export function Board({ store, editor, rec, playhead, shoots, onFire, spotRef, cue, message, bar }: Props) {
+export function Board({ store, editor, rec, playhead, shoots, onFire, spotRef, cue, message, verdict, hushed, bar }: Props) {
   const { circuit, config, selection, tool } = editor
   const { cols, rows, titles } = config
   const calm = useCalm()
@@ -65,7 +69,7 @@ export function Board({ store, editor, rec, playhead, shoots, onFire, spotRef, c
   const flipped = useMemo(() => flippedDelays(circuit), [circuit])
   const tints = useMemo(() => tintsOf(circuit), [circuit])
   const { svg, size, view, gesture, hover, handlers, zoom, fit } = useHand({
-    store, editor, shapes, spotRef, onFire, isLive: () => shoots && playhead.playing,
+    store, editor, spotRef, onFire, isLive: () => shoots && playhead.playing,
   })
   const { scale } = view
 
@@ -74,7 +78,7 @@ export function Board({ store, editor, rec, playhead, shoots, onFire, spotRef, c
   const low = lead !== undefined && toScreen(view, center(lead)).y > size.h * 0.55
 
   return (
-    <section className={s.board} aria-label="회로판">
+    <section className={s.board} data-first={verdict && !hushed ? 'verdict' : 'message'} aria-label="회로판">
       <div className={s.head}>
         <div className={s.message} role="status">{message}</div>
         <div className={s.zoom}>
@@ -128,6 +132,7 @@ export function Board({ store, editor, rec, playhead, shoots, onFire, spotRef, c
         </svg>
         {bar && gesture.kind !== 'move' && <div className={low ? s.barTop : s.barBottom}>{bar}</div>}
       </div>
+      <div className={s.verdict} role="status">{verdict}</div>
     </section>
   )
 }

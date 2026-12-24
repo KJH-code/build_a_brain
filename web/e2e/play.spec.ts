@@ -1,4 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { type Page, expect, test } from '@playwright/test'
+import { encodeCircuit } from '../src/core/codec.ts'
+import { findLevel } from '../src/levels/index.ts'
 import {
   cellPoint, collectErrors, dragCells, dragThrough, expectNoSideways, isTouch, openLevel, openSandbox, pickTool, pinch,
   press, scrub, tapCell, tapWire, verify, wireNodes,
@@ -292,4 +294,123 @@ test('공유받은 회로를 열어도 넘치지 않고, 바로 검증할 수 �
   if (!isTouch()) await expect(page.getByTestId('timeline')).toBeInViewport({ ratio: 0.99 })
   await verify(page)
   await expect(page.getByTestId('cleared')).toBeVisible()
+})
+
+const SOLVED_1_1 = 'r1.I-1-0-1-0-657965_O-2-4-1-0-6c6964_n-3-2-1-0.1-3-0_3-2-0.4'
+/** 공유받은 1-1 에서 뉴런을 고르고, 내 회로가 있어 되묻는 창까지 연다 */
+async function openAskDialog(page: Page) {
+  await openLevel(page, '1-1')
+  await wireNodes(page, 'eye', 'lid')
+  await page.evaluate((code) => { window.location.hash = `#/level/1-1/s/${code}` }, SOLVED_1_1)
+  await expect(page.locator('[data-kind="neuron"]')).toHaveCount(1)
+  await tapCell(page, 2, 1)
+  await expect(page.getByTestId('node-bar')).toBeVisible()
+  await page.getByRole('button', { name: '내 회로로 가져오기' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+}
+
+test('창이 떠 있으면 단축키가 뒤의 판에 닿지 않고, Esc 는 창만 닫는다', async ({ page }) => {
+  await openAskDialog(page)
+  const dialog = page.getByRole('dialog')
+  const inDialog = () => page.evaluate(() => document.activeElement?.closest('dialog') !== null)
+  expect(await inDialog()).toBe(true)
+  for (const key of ['Delete', 'Backspace', 'ArrowRight', 'Control+c', 'Control+v', 'Control+z']) await page.keyboard.press(key)
+  await expect(page.locator('[data-kind="neuron"]')).toHaveCount(1)
+  await expect(page.locator('[data-wire-index]')).toHaveCount(2)
+  await expect(page.getByTestId('tick')).toHaveText('시작')
+  await dialog.getByRole('heading').click()
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByTestId('node-bar')).toBeVisible()
+  await expect(page.locator('[data-kind="neuron"]')).toHaveCount(1)
+})
+
+test('링크를 직접 복사하는 창에서도 주소에 초점이 있고 판은 그대로다', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('막힘')) } })
+  })
+  await openLevel(page, '1-1')
+  await tapCell(page, 2, 1)
+  await tapCell(page, 2, 1)
+  await page.getByRole('button', { name: '공유' }).click()
+  const field = page.getByRole('textbox', { name: '공유 링크' })
+  await expect(field).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('dialog').getByRole('button', { name: '닫기' })).toBeFocused()
+  await page.keyboard.press('Delete')
+  await page.keyboard.press('Control+z')
+  await expect(page.locator('[data-kind="neuron"]')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByTestId('node-bar')).toBeVisible()
+})
+
+test('선을 누른 채 되돌려도 오류가 없고, 뗀 뒤에 바로 다시 편집된다', async ({ page }) => {
+  test.skip(isTouch(), '키보드가 있는 화면에서만 본다')
+  await openLevel(page, '2-1')
+  await wireNodes(page, 'eye', 'turn')
+  const middle = await page.locator('[data-wire-index="0"] path').first().evaluate((el) => {
+    const path = el as SVGPathElement
+    const p = path.getPointAtLength(path.getTotalLength() / 2).matrixTransform(path.getScreenCTM()!)
+    return { x: p.x, y: p.y }
+  })
+  await page.mouse.move(middle.x, middle.y)
+  await page.mouse.down()
+  await page.keyboard.press('Control+z')
+  await page.mouse.up()
+  await expect(page.locator('[data-wire-index]')).toHaveCount(0)
+  await tapCell(page, 3, 0)
+  await expect(page.locator('[data-kind="neuron"]')).toHaveCount(1)
+})
+
+test('실패하면 예시와 처음 달라지는 틱에 세우고 표시한다', async ({ page }) => {
+  // 5-3 참조 해답에서 copy 의 자기 되먹임만 뺀 회로. 두 번째로 꺼낼 때 틀린다
+  const { reference } = findLevel('5-3')!
+  const copy = reference.nodes.filter((n) => n.kind === 'memory')[1]
+  const wires = reference.wires.filter((w) => w.src !== copy.id || w.dst !== copy.id)
+  await page.addInitScript((circuit) => {
+    const levels = { '5-2': { circuit: null, best: null, cleared: true }, '5-3': { circuit, best: null, cleared: true } }
+    localStorage.setItem('reflex/v1', JSON.stringify({ v: 1, levels, sandbox: null }))
+  }, encodeCircuit({ ...reference, wires }))
+  await openLevel(page, '5-3')
+  await verify(page)
+
+  const tick = page.getByTestId('tick')
+  const mark = page.getByTestId('mismatch')
+  await expect(page.locator('[data-case-index="1"]')).toHaveAttribute('data-verdict', 'fail')
+  await expect(page.locator('[data-case-index="1"]')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('reason')).toContainText('160틱에서 예시와 처음 달라져요')
+  await expect(tick).toHaveText('160')
+  await expect(page.getByRole('button', { name: '재생' })).toBeVisible()
+  await expect(mark).toHaveAttribute('data-tick', '160')
+  await mark.scrollIntoViewIfNeeded()
+  await expect(mark).toBeInViewport()
+
+  // 이유가 길어도 판은 화면의 40% 이상이다
+  const room = page.viewportSize()!.height
+  expect((await page.getByTestId('board').boundingBox())!.height).toBeGreaterThanOrEqual(room * 0.4)
+  const go = page.getByRole('button', { name: '160틱으로 가기' })
+  expect((await go.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+
+  await page.getByRole('button', { name: '처음으로' }).click()
+  await expect(tick).toHaveText('시작')
+  await go.click()
+  await expect(tick).toHaveText('160')
+  await page.getByRole('button', { name: '재생' }).click()
+  await expect(tick).toHaveText('162')
+
+  // 통과한 케이스에는 없고, 실패한 케이스로 돌아오면 다시 그 틱이다
+  await page.locator('[data-verdict="pass"]').first().click()
+  await expect(mark).toHaveCount(0)
+  await expect(page.getByTestId('reason')).toHaveCount(0)
+  await page.locator('[data-case-index="1"]').click()
+  await expect(tick).toHaveText('160')
+
+  // 회로를 고치면 판정과 함께 사라진다
+  await page.getByTestId('board').scrollIntoViewIfNeeded()
+  await tapCell(page, 0, 0)
+  await expect(page.getByTestId('reason')).toHaveCount(0)
+  await expect(mark).toHaveCount(0)
+  await expect(go).toHaveCount(0)
 })

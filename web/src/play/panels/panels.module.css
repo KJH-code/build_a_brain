@@ -242,6 +242,21 @@
 /* 판 위쪽 말 */
 .quiet { color: var(--ink-soft); font-size: 14px; }
 .reason b { color: var(--fail); margin-right: 4px; }
+.goTick {
+  flex: none;
+  min-height: var(--hit);
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--fail);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+@media (hover: hover) { .goTick:hover { background: var(--paper-deep); } }
 .step { margin-right: 10px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 
 /* 통과 */

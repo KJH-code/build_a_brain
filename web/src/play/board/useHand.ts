@@ -10,14 +10,14 @@ import { cellOf } from '../logic/geometry.ts'
 import { type Target, pick } from '../logic/pick.ts'
 import type { Store } from '../logic/store.ts'
 import { type Size, type View, clampView, fitView, toWorld, zoomAt } from '../logic/view.ts'
-import type { WireShape } from '../logic/wires.ts'
+import { routeWires } from '../logic/wires.ts'
+import { modalOpen } from '../modal.ts'
 
 export interface Spot { gx: number; gy: number }
 
 interface Options {
   store: Store<EditorState, EditorAction>
   editor: EditorState
-  shapes: readonly WireShape[]
   isLive(): boolean
   onFire(id: number): void
   /** 붙여넣을 자리. 마우스가 있는 칸이고, 없으면 보이는 곳의 가운데다 */
@@ -27,7 +27,7 @@ interface Options {
 const sameTarget = (a: Target | null, b: Target | null) => JSON.stringify(a) === JSON.stringify(b)
 
 /** 판의 크기, 확대 상태, 포인터 동작을 묶는다. 판단은 모두 logic/gesture.ts 가 한다. */
-export function useHand({ store, editor, shapes, isLive, onFire, spotRef }: Options) {
+export function useHand({ store, editor, isLive, onFire, spotRef }: Options) {
   const svg = useRef<SVGSVGElement>(null)
   const { cols, rows } = editor.config
   const [size, setSize] = useState<Size>({ w: 0, h: 0 })
@@ -41,8 +41,8 @@ export function useHand({ store, editor, shapes, isLive, onFire, spotRef }: Opti
     [custom, size, cols, rows],
   )
   // 이벤트가 다시 그리기보다 빨리 와도 늘 최신 값을 읽는다
-  const now = useRef({ hand, view, size, shapes })
-  useLayoutEffect(() => { now.current = { ...now.current, view, size, shapes } }, [view, size, shapes])
+  const now = useRef({ hand, view, size })
+  useLayoutEffect(() => { now.current = { ...now.current, view, size } }, [view, size])
 
   useLayoutEffect(() => {
     const el = svg.current!
@@ -84,9 +84,13 @@ export function useHand({ store, editor, shapes, isLive, onFire, spotRef }: Opti
     return () => el.removeEventListener('wheel', onWheel)
   }, [zoom])
 
-  const context = (): GestureContext => ({
-    editor: store.get(), shapes: now.current.shapes, view: now.current.view, size: now.current.size, live: isLive(),
-  })
+  const context = (): GestureContext => {
+    const latest = store.get()
+    // 화면이 아직 따라오지 않았어도 선 모양과 회로는 늘 한 짝이다
+    return {
+      editor: latest, shapes: routeWires(latest.circuit), view: now.current.view, size: now.current.size, live: isLive(),
+    }
+  }
   const run = (effect: Effect) => {
     if (effect.type === 'edit') store.dispatch(effect.action)
     else if (effect.type === 'view') showView(effect.view)
@@ -96,9 +100,16 @@ export function useHand({ store, editor, shapes, isLive, onFire, spotRef }: Opti
     now.current.hand = next
     setHand(next)
   }
-  const settle = ({ hand: next, effects }: Outcome) => {
-    setNow(next)
-    effects.forEach(run)
+  const settle = (decide: () => Outcome) => {
+    try {
+      const { hand: next, effects } = decide()
+      setNow(next)
+      effects.forEach(run)
+    } catch (error) {
+      // 예외가 나도 눌린 손이 남아 다음 동작을 막지 않게 한다
+      setNow(REST)
+      throw error
+    }
   }
   const read = (e: PointerEvent): Pointer => {
     const box = svg.current!.getBoundingClientRect()
@@ -125,16 +136,16 @@ export function useHand({ store, editor, shapes, isLive, onFire, spotRef }: Opti
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
       const p = read(e)
       if (p.touch) setHover(null)
-      settle(pointerDown(now.current.hand, context(), p))
+      settle(() => pointerDown(now.current.hand, context(), p))
     },
     onPointerMove(e: PointerEvent<SVGSVGElement>) {
       const p = read(e)
-      if (now.current.hand.points.length > 0) settle(pointerMove(now.current.hand, context(), p))
+      if (now.current.hand.points.length > 0) settle(() => pointerMove(now.current.hand, context(), p))
       else point(p)
     },
     onPointerUp(e: PointerEvent<SVGSVGElement>) {
       const p = read(e)
-      settle(pointerUp(now.current.hand, context(), p))
+      settle(() => pointerUp(now.current.hand, context(), p))
       point(p)
     },
     onPointerCancel(e: PointerEvent<SVGSVGElement>) {
@@ -150,7 +161,7 @@ export function useHand({ store, editor, shapes, isLive, onFire, spotRef }: Opti
   // Esc: 하던 동작을 버린다
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || now.current.hand.gesture.kind === 'idle') return
+      if (e.key !== 'Escape' || modalOpen() || now.current.hand.gesture.kind === 'idle') return
       const next = pointerCancel(now.current.hand, null)
       now.current.hand = next
       setHand(next)
