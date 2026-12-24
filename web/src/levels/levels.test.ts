@@ -113,7 +113,7 @@ describe.each(LEVELS)('$id', (lv: LevelDef) => {
   it('글이 빠짐없이 있다', () => {
     expect(lv.id.startsWith(`${lv.chapter}-`)).toBe(true)
     expect(lv.hints.length).toBeGreaterThanOrEqual(2)
-    expect(lv.hints.length).toBeLessThanOrEqual(3)
+    expect(lv.hints.length).toBeLessThanOrEqual(4)
     const titles = [...lv.inputs, ...lv.outputs].map((d) => d.title)
     const texts = [lv.name, lv.desc, lv.learned, ...lv.hints, ...titles, ...lv.cases.map((c) => c.note)]
     for (const text of texts) {

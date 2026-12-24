@@ -79,6 +79,11 @@ export class Build {
   }
 }
 
+/** from 틱부터 연속 n틱. 값 n 을 입력하는 방법이다 */
+export function pulses(from: number, n: number): number[] {
+  return Array.from({ length: n }, (_, i) => from + i)
+}
+
 /** 레벨 정의에 참조 해답을 붙인다. */
 export function defineLevel(
   level: Omit<LevelDef, 'reference'>, solve: (b: Build) => void,
