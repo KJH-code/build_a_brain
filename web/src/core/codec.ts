@@ -17,6 +17,8 @@ const VERSION = 'r1'
 const MAX_TEXT = 200_000
 /** 저장할 수 있는 좌표의 끝 */
 const MAX_COORD = 999
+/** nextId 가 이보다 크면 열 때 번호를 새로 매긴다. 편집으로는 여기까지 오지 않는다 */
+const MAX_NEXT_ID = 1_000_000_000
 
 const LETTERS: [string, NodeKind][] = [
   ['n', 'neuron'], ['i', 'input'], ['o', 'output'], ['t', 'tonic'], ['d', 'delay'], ['m', 'memory'],
@@ -105,7 +107,20 @@ function readWire(text: string, kinds: ReadonlyMap<number, NodeKind>): Wire | nu
   return { src, srcPort, dst, dstPort, w: shape & 1 ? -1 : 1 }
 }
 
-/** 잘못된 입력은 예외 없이 null. 저장소가 돌려준 null 이 그대로 들어와도 된다. */
+/** 노드 번호를 순서대로 1 부터 다시 매긴다 */
+export function renumber({ nodes, wires }: Circuit): Circuit {
+  const ids = new Map(nodes.map((n, i) => [n.id, i + 1]))
+  return {
+    nodes: nodes.map((n) => ({ ...n, id: ids.get(n.id)! })),
+    wires: wires.map((x) => ({ ...x, src: ids.get(x.src)!, dst: ids.get(x.dst)! })),
+    nextId: nodes.length + 1,
+  }
+}
+
+/**
+ * 잘못된 입력은 예외 없이 null. 저장소가 돌려준 null 이 그대로 들어와도 된다.
+ * 받아들인 회로는 상한 안에서 어떻게 편집해도 다시 쓰고 읽을 수 있다.
+ */
 export function decodeCircuit(text: string): Circuit | null {
   if (typeof text !== 'string' || text.length > MAX_TEXT) return null
   const parts = text.split('.')
@@ -144,7 +159,9 @@ export function decodeCircuit(text: string): Circuit | null {
     seen.add(key)
     wires.push(wire)
   }
-  return { nodes, wires, nextId }
+  const circuit = { nodes, wires, nextId }
+  // 번호가 끝에 닿아 있으면 부품을 더 놓았을 때 읽을 수 없는 자릿수가 된다
+  return nextId > MAX_NEXT_ID ? renumber(circuit) : circuit
 }
 
 // ---------- 레벨에 얹기 ----------

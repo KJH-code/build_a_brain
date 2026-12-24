@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { findLevel, LEVELS } from '../levels/index.ts'
 import {
-  MAX_NODES, MAX_WIRES, addNode, connect, emptyCircuit, newBoard, setSeed, toggleWire,
+  MAX_NODES, MAX_WIRES, addNode, connect, copyNodes, emptyCircuit, inPorts, moveNodes, newBoard, outPorts,
+  pasteNodes, removeNodes, removeWire, setLength, setSeed, toggleWire,
 } from './circuit.ts'
 import { decodeCircuit, encodeCircuit, loadOnto } from './codec.ts'
 import { expand } from './expand.ts'
@@ -107,6 +108,62 @@ describe('encode / decode', () => {
       expect(decodeCircuit(encodeCircuit(c))).toEqual(c)
       expect(() => expand(c)).not.toThrow()
     }
+  })
+})
+
+describe('받아들인 회로는 편집한 뒤에도 다시 열린다', () => {
+  const kinds: NodeKind[] = ['neuron', 'input', 'output', 'tonic', 'delay', 'memory']
+  const reopens = (c: Circuit) => expect(decodeCircuit(encodeCircuit(c))).toEqual(c)
+
+  /** 정해진 순서로 온갖 편집을 하며 매번 확인한다 */
+  function edit(start: Circuit) {
+    let c = start
+    let state = 7
+    const pick = (n: number) => {
+      state = (state * 48271) % 2147483647
+      return state % n
+    }
+    const some = <T>(list: readonly T[]): T => list[pick(list.length)]
+    for (let i = 0; i < 400; i++) {
+      const spec = { kind: some(kinds), gx: pick(24), gy: pick(14), seed: pick(12), length: pick(20), label: '눈🙂'.repeat(pick(30)) }
+      if (c.nodes.length === 0 || pick(3) === 0) c = addNode(c, spec, 24, 14)?.circuit ?? c
+      if (c.nodes.length === 0) continue
+      const [a, b] = [some(c.nodes), some(c.nodes)]
+      const [from, to] = [outPorts(a.kind), inPorts(b.kind)]
+      switch (pick(8)) {
+        case 0: c = removeNodes(c, [a.id]); break
+        case 1: c = moveNodes(c, [a.id, b.id], pick(5) - 2, pick(5) - 2, 24, 14) ?? c; break
+        case 2: c = setSeed(setLength(c, b.id, pick(20)), a.id, pick(12)); break
+        case 3: c = pasteNodes(c, copyNodes(c, [a.id, b.id]), pick(24), pick(14), 24, 14)?.circuit ?? c; break
+        case 4: if (c.wires.length > 0) c = toggleWire(c, pick(c.wires.length)); break
+        case 5: if (c.wires.length > 0) c = removeWire(c, pick(c.wires.length)); break
+        default: if (from.length > 0 && to.length > 0) c = connect(c, a.id, some(from), b.id, some(to)) ?? c
+      }
+      reopens(c)
+    }
+    expect(c.nodes.length).toBeGreaterThan(3)
+  }
+
+  it.each([
+    ['가장 큰 nextId', 'r1.n-1-0-0-0_n-2-2-0-0.1-2-1.zzzzzzzzz'],
+    ['가장 큰 id', 'r1.n-zzzzzzzzy-0-0-0_m-zzzzzzzzx-2-0-0.zzzzzzzzx-zzzzzzzzy-4.zzzzzzzzz'],
+    ['빈 회로에 큰 nextId', 'r1...zzzzzzzzz'],
+    ['평범한 회로', encodeCircuit(everything())],
+    ['고정 장치가 있는 회로', encodeCircuit(findLevel('5-5')!.reference)],
+  ])('%s', (_, text) => {
+    const c = decodeCircuit(text)!
+    reopens(c)
+    edit(c)
+  })
+
+  it('번호를 새로 매겨도 모양과 선은 그대로다', () => {
+    const big = decodeCircuit('r1.n-zzzzzzzzy-0-0-3_m-zzzzzzzzx-2-0-0.zzzzzzzzx-zzzzzzzzy-5.zzzzzzzzz')!
+    expect(encodeCircuit(big)).toBe('r1.n-1-0-0-3_m-2-2-0-0.2-1-5.3')
+  })
+
+  it('평범한 번호는 빈 번호가 있어도 건드리지 않는다', () => {
+    const text = 'r1.n-5-0-0-0_n-zz-2-0-0.5-zz-0.1000'
+    expect(encodeCircuit(decodeCircuit(text)!)).toBe(text)
   })
 })
 
