@@ -1,0 +1,50 @@
+/* 색·글꼴·치수의 유일한 출처. 컴포넌트 CSS 에 색 값을 직접 쓰지 않는다. */
+:root {
+  color-scheme: light;
+
+  /* 종이 */
+  --paper: #eceee6;        /* 화면 바탕. 회녹색 기가 도는 도판 용지 */
+  --plate: #f7f8f3;        /* 도판(보드) 면 */
+  --paper-deep: #dfe2d7;   /* 눌린 면, 관찰 창 음영 */
+  --rule: #b9bfb2;         /* 괘선, 격자점 */
+
+  /* 잉크 */
+  --ink: #1f2a37;          /* 본문, 흥분 시냅스 */
+  --ink-soft: #55606b;     /* 보조 글 (plate 위 대비 5.9:1) */
+  --inhibit: #2f62a8;      /* 억제 시냅스. 항상 막대 끝 모양과 함께 쓴다 */
+
+  /* 스파이크: 화면에서 유일하게 선명한 색. 스파이크와 재생 커서에만 쓴다 */
+  --spike: #e8401c;
+
+  /* 판정: 항상 글자나 기호와 함께 쓴다 */
+  --pass: #2f6b4a;
+  --fail: #7a2a5e;
+  --seed: #a87412;         /* 씨앗 표시 */
+
+  /* 입력 장치 구분색 (타임라인). 순서 고정 */
+  --in-1: #2b6f77;
+  --in-2: #8a5a1e;
+  --in-3: #6a4c93;
+
+  --font-display: 'Song Myung', 'Nanum Myeongjo', serif;
+  --font-ui: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+
+  --radius: 3px;
+  --hit: 44px;             /* 터치 대상 최소 크기 */
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.55;
+  word-break: keep-all;
+  -webkit-text-size-adjust: 100%;
+}
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
