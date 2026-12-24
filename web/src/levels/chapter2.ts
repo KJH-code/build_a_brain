@@ -1,0 +1,102 @@
+import type { LevelDef } from '../core/types.ts'
+import { defineLevel } from './build.ts'
+
+/** 2장: 억제 */
+export const chapter2: LevelDef[] = [
+  defineLevel({
+    id: '2-1',
+    chapter: 2,
+    name: '어느 쪽이든',
+    desc: '눈이든 귀든, 하나라도 신호가 오면 고개를 돌려라.',
+    hints: [
+      '한곳에 들어올 수 있는 선은 하나가 아니다.',
+      '눈과 귀를 각각 고개에 바로 잇는다. 뉴런은 없어도 된다.',
+    ],
+    learned: '여러 선이 한곳에 모이면 어느 쪽 신호든 통한다. 이것이 "또는"이다.',
+    cols: 6,
+    rows: 5,
+    inputs: [
+      { name: 'eye', title: '눈', gx: 0, gy: 1 },
+      { name: 'ear', title: '귀', gx: 0, gy: 3 },
+    ],
+    outputs: [{ name: 'turn', title: '고개', gx: 5, gy: 2 }],
+    settle: 0,
+    end: 16,
+    earliest: {},
+    cases: [
+      { inputs: { eye: [2] }, note: '눈에만 신호가 온다' },
+      { inputs: { ear: [2] }, note: '귀에만 신호가 온다' },
+      { inputs: {}, note: '아무 신호도 없으면 움직이지 않는다' },
+    ],
+    palette: ['neuron', 'seed'],
+  }, (b) => {
+    b.excite('eye', 'turn')
+    b.excite('ear', 'turn')
+  }),
+
+  defineLevel({
+    id: '2-2',
+    chapter: 2,
+    name: '상반 억제',
+    desc: '펴는 근육에 매 틱 신호를 보내라. 굽힘 신호가 한 번 오면 한 틱 쉬어야 한다. 8틱부터 센다.',
+    hints: [
+      '먼저 쉬지 않는 신호를 만든다. 심장을 뛰게 한 방법 그대로다.',
+      '선을 누르면 흥분과 억제가 바뀐다. 억제선의 신호는 같은 틱에 온 흥분 하나를 지운다.',
+      '씨앗 뉴런을 자기 자신과 펴는 근육에 잇는다. 굽힘 신호에서 펴는 근육으로는 억제선을 잇는다.',
+    ],
+    learned: '억제는 같은 틱에 온 흥분을 지운다. 한 근육이 굽힐 때 반대쪽 근육을 쉬게 하는 이 배선이 상반 억제다.',
+    cols: 6,
+    rows: 5,
+    inputs: [{ name: 'flex', title: '굽힘 신호', gx: 0, gy: 2 }],
+    outputs: [{ name: 'extend', title: '펴는 근육', gx: 5, gy: 2 }],
+    settle: 8,
+    end: 30,
+    earliest: {},
+    cases: [
+      { inputs: { flex: [] }, note: '굽힘 신호가 없으면 계속 편다' },
+      { inputs: { flex: [14] }, note: '굽힘 신호가 한 번 오면 한 틱 쉰다' },
+    ],
+    palette: ['neuron', 'seed'],
+  }, (b) => {
+    b.bias('hold', 2, 2)
+    b.excite('hold', 'extend')
+    b.inhibit('flex', 'extend')
+  }),
+
+  defineLevel({
+    id: '2-3',
+    chapter: 2,
+    name: '동시에만',
+    desc: '빛과 소리가 같은 틱에 올 때만 반응하라.',
+    hints: [
+      '두 신호를 뉴런 하나에 모은다. 이대로는 하나만 와도 발화한다.',
+      '매 틱 억제를 하나씩 받는 뉴런은 흥분이 둘 와야 발화한다.',
+      '씨앗 뉴런을 자기 자신에게 이어 쉬지 않게 한다. 그 뉴런에서 신호를 모으는 뉴런으로 억제선을 잇는다.',
+    ],
+    learned: '늘 걸려 있는 억제는 발화에 필요한 신호 수, 곧 역치를 하나 올린다. 이것이 "그리고"다.',
+    cols: 7,
+    rows: 5,
+    inputs: [
+      { name: 'eye', title: '눈', gx: 0, gy: 1 },
+      { name: 'ear', title: '귀', gx: 0, gy: 3 },
+    ],
+    outputs: [{ name: 'react', title: '반응', gx: 6, gy: 2 }],
+    settle: 0,
+    end: 21,
+    earliest: {},
+    cases: [
+      { inputs: { eye: [3] }, note: '빛만 온다' },
+      { inputs: { ear: [3] }, note: '소리만 온다' },
+      { inputs: { eye: [3], ear: [3] }, note: '빛과 소리가 같은 틱에 온다' },
+      { inputs: { eye: [3], ear: [7] }, note: '소리가 4틱 늦게 온다' },
+    ],
+    palette: ['neuron', 'seed'],
+  }, (b) => {
+    b.neuron('both', 4, 2)
+    b.bias('hold', 2, 4)
+    b.excite('eye', 'both')
+    b.excite('ear', 'both')
+    b.inhibit('hold', 'both')
+    b.excite('both', 'react')
+  }),
+]
