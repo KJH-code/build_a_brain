@@ -1,4 +1,4 @@
-import { decodeCircuit, encodeCircuit } from '../core/codec.ts'
+import { decodeCircuit, encodeCircuit, renumber } from '../core/codec.ts'
 import type { Circuit, Score } from '../core/types.ts'
 import { betterScore } from './progress.ts'
 
@@ -108,6 +108,11 @@ export function applyChanges(data: SaveData, changes: Changes): SaveData {
     levels.set(id, { ...EMPTY_RECORD, ...mergeRecord(levels.get(id) ?? EMPTY_RECORD, change) })
   }
   return { levels, sandbox: changes.sandbox ?? data.sandbox }
+}
+
+/** 노드 번호만 다르면 같은 회로다. 저장본을 판에 얹을 때 번호를 새로 매기기 때문이다 */
+export function sameCircuit(a: Circuit, b: Circuit): boolean {
+  return a === b || encodeCircuit(renumber(a)) === encodeCircuit(renumber(b))
 }
 
 // ---------- 입출력 ----------

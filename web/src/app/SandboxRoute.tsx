@@ -1,20 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef } from 'react'
 import type { Circuit } from '../core/types.ts'
 import { SandboxScreen } from '../play/SandboxScreen.tsx'
 import { go, goToMap } from './navigation.ts'
 import { sandboxPath } from './router.ts'
 import { SharedFrame } from './SharedFrame.tsx'
 import { hasWork, openCircuit, store } from './store.ts'
+import { useSaved } from './useSaved.ts'
 import { useShare } from './useShare.tsx'
 
 export function OwnSandbox() {
-  const [initial] = useState(() => openCircuit(null, store.sandbox()))
+  const { round, circuit, show } = useSaved(null)
   const [onShare, shareDialog] = useShare(sandboxPath)
-  const onChange = useCallback((c: Circuit) => store.saveSandbox(c), [])
-  useEffect(() => store.flush, [])
+  const onChange = useCallback((c: Circuit) => {
+    show(c)
+    store.saveSandbox(c)
+  }, [show])
   return (
     <>
-      <SandboxScreen initial={initial} onChange={onChange} onExit={goToMap} onShare={onShare} />
+      <SandboxScreen key={round} initial={circuit} onChange={onChange} onExit={goToMap} onShare={onShare} />
       {shareDialog}
     </>
   )

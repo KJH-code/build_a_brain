@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef } from 'react'
 import type { Circuit, LevelDef, Score } from '../core/types.ts'
 import { LEVELS } from '../levels/index.ts'
 import { PlayScreen } from '../play/PlayScreen.tsx'
@@ -6,6 +6,7 @@ import { go, goToMap } from './navigation.ts'
 import { levelPath } from './router.ts'
 import { SharedFrame } from './SharedFrame.tsx'
 import { hasWork, openCircuit, store, useSave } from './store.ts'
+import { useSaved } from './useSaved.ts'
 import { useShare } from './useShare.tsx'
 
 function nextOf(level: LevelDef): (() => void) | null {
@@ -16,18 +17,23 @@ function nextOf(level: LevelDef): (() => void) | null {
 /** 내 회로로 하는 레벨. 바뀔 때마다 저장한다 */
 export function OwnLevel({ level }: { level: LevelDef }) {
   const best = useSave().data.levels.get(level.id)?.best ?? null
-  // 처음 열 때 한 번만 읽는다. 저장이 화면을 되돌리지 않는다
-  const [initial] = useState(() => openCircuit(level.id, store.record(level.id).circuit))
+  const { round, circuit, show } = useSaved(level.id)
   const [onShare, shareDialog] = useShare(levelPath(level.id))
-  const onChange = useCallback((c: Circuit) => store.saveCircuit(level.id, c), [level])
-  const onClear = useCallback((score: Score, c: Circuit) => store.saveClear(level.id, score, c), [level])
-  useEffect(() => store.flush, [])
+  const onChange = useCallback((c: Circuit) => {
+    show(c)
+    store.saveCircuit(level.id, c)
+  }, [level, show])
+  const onClear = useCallback((score: Score, c: Circuit) => {
+    show(c)
+    store.saveClear(level.id, score, c)
+  }, [level, show])
 
   return (
     <>
       <PlayScreen
+        key={round}
         level={level}
-        initial={initial}
+        initial={circuit}
         best={best}
         onChange={onChange}
         onClear={onClear}

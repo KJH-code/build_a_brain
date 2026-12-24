@@ -3,7 +3,7 @@ import { emptyCircuit, newBoard } from '../core/circuit.ts'
 import { encodeCircuit } from '../core/codec.ts'
 import { LEVELS } from '../levels/index.ts'
 import {
-  BROKEN_KEY, SAVE_KEY, SaveStore, applyChanges, parseSave, serializeSave, type StorageLike,
+  BROKEN_KEY, SAVE_KEY, SaveStore, applyChanges, parseSave, sameCircuit, serializeSave, type StorageLike,
 } from './storage.ts'
 
 const [first, second] = LEVELS
@@ -90,6 +90,18 @@ describe('합치기', () => {
     })
     expect(next).toEqual(data)
   })
+})
+
+it('번호만 다른 회로는 같고, 부품이나 선이 다르면 다르다', () => {
+  const shifted = {
+    nodes: solved.nodes.map((n) => ({ ...n, id: n.id + 10 })),
+    wires: solved.wires.map((x) => ({ ...x, src: x.src + 10, dst: x.dst + 10 })),
+    nextId: 99,
+  }
+  expect(sameCircuit(solved, shifted)).toBe(true)
+  expect(sameCircuit(solved, { ...solved, wires: solved.wires.slice(1) })).toBe(false)
+  expect(sameCircuit(solved, blank)).toBe(false)
+  expect(sameCircuit(emptyCircuit(), { ...emptyCircuit(), nextId: 9 })).toBe(true)
 })
 
 describe('SaveStore', () => {
