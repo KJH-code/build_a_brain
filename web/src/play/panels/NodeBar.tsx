@@ -1,3 +1,4 @@
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
 import { MAX_LABEL, SEED_MAX } from '../../core/circuit.ts'
 import { DELAY_MAX, DELAY_MIN } from '../../core/expand.ts'
 import type { CircuitNode } from '../../core/types.ts'
@@ -19,15 +20,49 @@ function Stepper({ label, value, min, max, onChange }: {
   )
 }
 
+/** 칸이 초점을 잃지 않은 채 화면이 바뀌거나 닫힐 수 있는 때 */
+const LEAVING = ['popstate', 'pagehide', 'visibilitychange']
+
+/**
+ * 적는 동안의 글자는 칸에만 있고, 다 적었을 때 한 번 이름을 바꾼다. Enter 를 누르지 않고 떠나도 적은 이름이 남는다.
+ * 노드마다 새로 만든다(key).
+ */
 function NameField({ node, onRename }: { node: CircuitNode; onRename(label: string): void }) {
+  const field = useRef<HTMLInputElement>(null)
+  const { label } = node
+  // 실행 취소로 이름이 바뀌면 칸도 따라간다. 같은 이름이면 조합 중인 글자를 건드리지 않는다
+  useLayoutEffect(() => {
+    if (field.current!.value.trim() !== label) field.current!.value = label
+  }, [label])
+
+  const rename = (value: string) => { if (value !== label) onRename(value) }
+  const commit = useEffectEvent(() => rename(field.current!.value))
+  useEffect(() => {
+    // 사파리의 버튼은 눌러도 초점을 가져가지 않는다. 버튼이 일하기 전에 이름을 넘긴다
+    const onClick = (e: MouseEvent) => { if (e.target !== field.current) commit() }
+    const onLeave = () => commit()
+    // 저장소가 이 신호에 저장하므로 그보다 먼저 받는다(capture)
+    window.addEventListener('click', onClick, true)
+    for (const type of LEAVING) window.addEventListener(type, onLeave, true)
+    return () => {
+      window.removeEventListener('click', onClick, true)
+      for (const type of LEAVING) window.removeEventListener(type, onLeave, true)
+    }
+  }, [])
+
   return (
     <input
-      key={`${node.id}:${node.label}`}
+      ref={field}
       className={s.name}
       aria-label="장치 이름"
-      defaultValue={node.label}
+      defaultValue={label}
+      placeholder={nodeName(node, {})}
       maxLength={MAX_LABEL}
-      onBlur={(e) => onRename(e.currentTarget.value)}
+      onBlur={(e) => {
+        rename(e.currentTarget.value)
+        // 다시 골랐을 때와 같게 보인다: 비웠으면 원래 이름, 아니면 앞뒤 빈칸을 뺀 이름
+        e.currentTarget.value = e.currentTarget.value.trim() || label
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur()
       }}
@@ -61,7 +96,7 @@ export function NodeBar({ editor, dispatch, onCopy, onFire }: Props) {
         <CapButton icon="fire" label="발사" name="다음 틱에 발사" onClick={() => onFire(one.id)} />
       )}
       {one && device && !one.locked && (
-        <NameField node={one} onRename={(label) => dispatch({ type: 'rename', id: one.id, label })} />
+        <NameField key={one.id} node={one} onRename={(label) => dispatch({ type: 'rename', id: one.id, label })} />
       )}
       {one && (one.kind === 'neuron' || one.kind === 'delay') && (
         <CapButton

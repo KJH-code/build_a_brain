@@ -3,6 +3,7 @@ import type { Circuit, LevelDef, Score } from '../core/types.ts'
 import { LEVELS } from '../levels/index.ts'
 import { PlayScreen } from '../play/PlayScreen.tsx'
 import { go, goToMap } from './navigation.ts'
+import { OwnFrame } from './OwnFrame.tsx'
 import { levelPath } from './router.ts'
 import { SharedFrame } from './SharedFrame.tsx'
 import { hasWork, openCircuit, store, useSave } from './store.ts'
@@ -29,7 +30,7 @@ export function OwnLevel({ level }: { level: LevelDef }) {
   }, [level, show])
 
   return (
-    <>
+    <OwnFrame>
       <PlayScreen
         key={round}
         level={level}
@@ -42,7 +43,7 @@ export function OwnLevel({ level }: { level: LevelDef }) {
         onShare={onShare}
       />
       {shareDialog}
-    </>
+    </OwnFrame>
   )
 }
 

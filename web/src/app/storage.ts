@@ -5,6 +5,8 @@ import { betterScore } from './progress.ts'
 export const SAVE_KEY = 'reflex/v1'
 /** 읽지 못한 저장본을 덮어쓰기 전에 옮겨 두는 곳 */
 export const BROKEN_KEY = 'reflex/v1/broken'
+/** 옮겨 둔 저장본의 자리. 앞이 최근 것이다 */
+const BROKEN_KEYS = [BROKEN_KEY, `${BROKEN_KEY}/2`, `${BROKEN_KEY}/3`]
 const PROBE_KEY = 'reflex/v1/probe'
 const VERSION = 1
 const SAVE_DELAY = 300
@@ -138,6 +140,26 @@ function canWrite(storage: StorageLike | null): boolean {
 }
 
 /**
+ * 읽지 못한 저장본을 맨 앞자리에 두고 나머지를 한 자리씩 민다. 이미 있는 것이면 앞으로 옮기기만 한다.
+ * 끝에서부터 써서, 도중에 자리가 모자라면 되짚어 돌려놓고 예외를 던진다. 되짚는 상태는 모두 한 번 들어갔던 것이라 들어간다.
+ */
+function keepBroken(storage: StorageLike, text: string) {
+  const old = BROKEN_KEYS.map((key) => storage.getItem(key))
+  const next = [text, ...old.filter((x) => x !== null && x !== text)]
+  const put = (i: number, value: string | null | undefined) => {
+    if (typeof value === 'string') storage.setItem(BROKEN_KEYS[i], value)
+    else storage.removeItem(BROKEN_KEYS[i])
+  }
+  let i = BROKEN_KEYS.length
+  try {
+    while (--i >= 0) if ((next[i] ?? null) !== old[i]) put(i, next[i])
+  } catch (error) {
+    while (++i < BROKEN_KEYS.length) put(i, old[i])
+    throw error
+  }
+}
+
+/**
  * 쓸 때마다 저장소를 다시 읽어 바뀐 부분만 합친다. 그래서 다른 탭의 기록을 지우지 않는다.
  * 쓰지 못한 변경은 pending 에 남아, 저장할 수 없는 환경에서도 창이 열려 있는 동안은 이어진다.
  */
@@ -202,7 +224,7 @@ export class SaveStore {
       const text = this.storage!.getItem(SAVE_KEY)
       const { data, damaged } = parseSave(text, this.check)
       const merged = applyChanges(data, this.pending)
-      if (damaged) this.storage!.setItem(BROKEN_KEY, text!)
+      if (damaged) keepBroken(this.storage!, text!)
       this.storage!.setItem(SAVE_KEY, serializeSave(merged))
       this.pending = { levels: new Map() }
       this.publish({ data: merged, canSave: true, damaged: false })
@@ -227,7 +249,7 @@ export class SaveStore {
     this.pending = { levels: new Map() }
     try {
       this.storage!.removeItem(SAVE_KEY)
-      this.storage!.removeItem(BROKEN_KEY)
+      for (const key of BROKEN_KEYS) this.storage!.removeItem(key)
       this.publish({ ...this.state, data: EMPTY_SAVE, damaged: false })
     } catch {
       this.publish({ data: EMPTY_SAVE, canSave: false, damaged: false })

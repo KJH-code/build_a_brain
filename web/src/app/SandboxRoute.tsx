@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react'
 import type { Circuit } from '../core/types.ts'
 import { SandboxScreen } from '../play/SandboxScreen.tsx'
 import { go, goToMap } from './navigation.ts'
+import { OwnFrame } from './OwnFrame.tsx'
 import { sandboxPath } from './router.ts'
 import { SharedFrame } from './SharedFrame.tsx'
 import { hasWork, openCircuit, store } from './store.ts'
@@ -16,10 +17,10 @@ export function OwnSandbox() {
     store.saveSandbox(c)
   }, [show])
   return (
-    <>
+    <OwnFrame>
       <SandboxScreen key={round} initial={circuit} onChange={onChange} onExit={goToMap} onShare={onShare} />
       {shareDialog}
-    </>
+    </OwnFrame>
   )
 }
 

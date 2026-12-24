@@ -187,6 +187,67 @@ describe('SaveStore', () => {
     expect(store.getState().canSave).toBe(false)
   })
 
+  /** 저장이 text 로 깨진 뒤 다음 저장이 그것을 옮겨 두게 한다 */
+  const breakWith = (storage: FakeStorage, text: string) => {
+    storage.items.set(SAVE_KEY, text)
+    new SaveStore(storage).saveClear(first.id, score, solved)
+  }
+  const kept = (storage: FakeStorage) => (
+    [...storage.items].filter(([key]) => key.startsWith(BROKEN_KEY)).map(([, text]) => text).sort()
+  )
+
+  it('서로 다른 깨진 저장본을 최근 3개까지 남긴다', () => {
+    const storage = new FakeStorage()
+    // 하나만 남기던 때의 백업
+    storage.setItem(BROKEN_KEY, '{a')
+    breakWith(storage, '{b')
+    expect(kept(storage)).toEqual(['{a', '{b'])
+    breakWith(storage, '{c')
+    expect(kept(storage)).toEqual(['{a', '{b', '{c'])
+    breakWith(storage, '{d')
+    expect(kept(storage)).toEqual(['{b', '{c', '{d'])
+    expect(storage.getItem(BROKEN_KEY)).toBe('{d')
+  })
+
+  it('같은 깨진 저장본은 두 번 넣지 않고 가장 최근 것으로 친다', () => {
+    const storage = new FakeStorage()
+    for (const text of ['{a', '{a', '{b', '{c', '{a']) breakWith(storage, text)
+    expect(kept(storage)).toEqual(['{a', '{b', '{c'])
+    breakWith(storage, '{d')
+    expect(kept(storage)).toEqual(['{a', '{c', '{d'])
+  })
+
+  it('자리가 모자라면 있던 백업도 원본도 그대로 두고, 자리가 나면 이어 간다', () => {
+    const storage = new FakeStorage()
+    for (const text of ['{a', '{b', '{c']) breakWith(storage, text)
+    const before = new Map(storage.items).set(SAVE_KEY, '{long broken save')
+    storage.items = new Map(before)
+    const room = [...before].reduce((sum, [key, text]) => sum + key.length + text.length, 0)
+    const write = storage.setItem
+    storage.setItem = (key, value) => {
+      const next = new Map(storage.items).set(key, value)
+      if ([...next].reduce((sum, [k, text]) => sum + k.length + text.length, 0) > room) throw new Error('QuotaExceededError')
+      storage.items = next
+    }
+    const store = new SaveStore(storage)
+    store.saveClear(first.id, score, solved)
+    expect(store.getState().canSave).toBe(false)
+    expect(storage.items).toEqual(before)
+    storage.setItem = write
+    store.saveCircuit(second.id, second.reference)
+    vi.runAllTimers()
+    expect(store.getState().canSave).toBe(true)
+    expect(kept(storage)).toEqual(['{b', '{c', '{long broken save'])
+  })
+
+  it('지우면 백업을 모두 지운다', () => {
+    const storage = new FakeStorage()
+    for (const text of ['{a', '{b', '{c']) breakWith(storage, text)
+    expect(kept(storage)).toHaveLength(3)
+    new SaveStore(storage).clear()
+    expect(storage.items.size).toBe(0)
+  })
+
   it('판에 맞지 않는 회로도 깨진 것으로 본다', () => {
     const storage = new FakeStorage()
     storage.setItem(SAVE_KEY, JSON.stringify({

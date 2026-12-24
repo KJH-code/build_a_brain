@@ -6,7 +6,8 @@ interface Props {
   level: LevelDef
   score: Score
   par: Score
-  best: Score
+  /** 저장된 내 최고 기록. 없으면 null */
+  best: Score | null
   onNext: (() => void) | null
   onExit(): void
   onClose(): void
@@ -33,7 +34,7 @@ export function Cleared({ level, score, par, best, onNext, onExit, onClose }: Pr
         <tbody>
           <Line name="이번" score={score} />
           <Line name="기준 기록" score={par} />
-          <Line name="최고 기록" score={best} />
+          {best && <Line name="최고 기록" score={best} />}
         </tbody>
       </table>
       <div className={s.clearedActions}>

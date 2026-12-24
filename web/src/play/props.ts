@@ -5,7 +5,7 @@ export interface PlayScreenProps {
   level: LevelDef
   /** 저장된 회로. 없으면 null -> 빈 판에서 시작 */
   initial: Circuit | null
-  /** 지금까지의 최고 기록 */
+  /** 저장된 내 최고 기록. 없으면 null */
   best: Score | null
   /** 회로가 바뀔 때마다 (자동 저장용) */
   onChange(circuit: Circuit): void

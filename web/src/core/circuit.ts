@@ -12,6 +12,9 @@ export const MAX_WIRES = 2000
 export const MAX_LABEL = 40
 export const SEED_MAX = 9
 
+/** 자유 편집 판의 크기 */
+export const FREE_BOARD = { cols: 24, rows: 14 }
+
 export type Board = Pick<LevelDef, 'cols' | 'rows' | 'inputs' | 'outputs'>
 
 export interface NodeSpec {
@@ -75,6 +78,14 @@ export function canPlace(
     if (ignore?.has(n.id)) return true
     const f = footprint(n.kind)
     return gx + w <= n.gx || n.gx + f.w <= gx || gy + h <= n.gy || n.gy + f.h <= gy
+  })
+}
+
+/** 모든 부품이 통째로 판 안에 있는가 */
+export function insideBoard(c: Circuit, cols: number, rows: number): boolean {
+  return c.nodes.every(({ kind, gx, gy }) => {
+    const { w, h } = footprint(kind)
+    return gx >= 0 && gy >= 0 && gx + w <= cols && gy + h <= rows
   })
 }
 

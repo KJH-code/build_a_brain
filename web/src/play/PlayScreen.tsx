@@ -137,7 +137,7 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
       <aside className={s.side}>
         {result?.ok && !closed && (
           <Cleared
-            level={level} score={result.score} par={par(level)} best={best ?? result.score} onNext={onNext} onExit={onExit}
+            level={level} score={result.score} par={par(level)} best={best} onNext={onNext} onExit={onExit}
             onClose={() => setClosed(true)}
           />
         )}

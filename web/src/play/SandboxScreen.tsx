@@ -1,5 +1,5 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
-import { emptyCircuit, score } from '../core/circuit.ts'
+import { FREE_BOARD, emptyCircuit, score } from '../core/circuit.ts'
 import type { Circuit } from '../core/types.ts'
 import { Board } from './board/Board.tsx'
 import type { EditorConfig } from './logic/editor.ts'
@@ -18,7 +18,7 @@ import s from './screen.module.css'
 import { usePlayback, useShortcuts, useWorkbench } from './useWorkbench.ts'
 
 const CONFIG: EditorConfig = {
-  cols: 24, rows: 14, titles: {}, parts: ['neuron', 'seed', 'delay', 'memory', 'input', 'output', 'tonic'],
+  ...FREE_BOARD, titles: {}, parts: ['neuron', 'seed', 'delay', 'memory', 'input', 'output', 'tonic'],
 }
 
 /** 기록이 늘어날 때마다 다시 그리는 부분을 여기로 가둔다 */
