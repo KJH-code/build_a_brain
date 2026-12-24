@@ -26,7 +26,7 @@ export function Cleared({ level, score, par, best, onNext, onExit, onClose }: Pr
   return (
     <section className={s.cleared} data-testid="cleared" aria-label="통과">
       <button className={s.clearedClose} aria-label="닫기" onClick={onClose}><Icon name="close" /></button>
-      <h2 className={s.clearedTitle}>모두 통과했다</h2>
+      <h2 className={s.clearedTitle}>모두 통과했어요</h2>
       <p>{level.learned}</p>
       <table className={s.scores}>
         <thead><tr><td /><th scope="col">뉴런</th><th scope="col">시냅스</th></tr></thead>

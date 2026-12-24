@@ -34,11 +34,11 @@ function record(level: LevelDef, circuit: Circuit, index: number): Recording {
 }
 
 function toolHint(tool: Tool, chapter: number): string {
-  if (tool === 'erase') return '누르거나 문질러서 지운다'
-  if (tool === 'select') return '눌러서 고른다. 고른 것을 끌면 옮겨지고, 고르지 않은 것을 끌면 선이 이어진다'
+  if (tool === 'erase') return '누르거나 문질러서 지우세요'
+  if (tool === 'select') return '눌러서 고르세요. 고른 것을 끌면 옮겨지고, 고르지 않은 것을 끌면 선이 이어져요'
   return chapter > 1
-    ? '빈 칸을 눌러 놓고 끌어서 잇는다. 선을 누르면 흥분과 억제가 바뀐다'
-    : '빈 칸을 눌러 놓고, 부품에서 부품으로 끌어 잇는다'
+    ? '빈 칸을 눌러 놓고 끌어서 이으세요. 선을 누르면 흥분과 억제가 바뀌어요'
+    : '빈 칸을 눌러 놓고, 부품에서 부품으로 끌어 이으세요'
 }
 
 function Guide({ guide }: { guide: GuideStep }) {
@@ -82,7 +82,7 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
   const message = notice ? <p data-testid="notice">{notice.text}</p>
     : failed ? <p className={p.reason} data-testid="reason"><b>실패</b> {failed.join('. ')}</p>
       : guide ? <Guide guide={guide} />
-        : <p className={p.quiet}>{editor.moving ? '옮길 칸을 누르거나 고른 것을 끈다' : toolHint(editor.tool, level.chapter)}</p>
+        : <p className={p.quiet}>{editor.moving ? '옮길 칸을 누르거나 고른 것을 끌어 옮기세요' : toolHint(editor.tool, level.chapter)}</p>
   const calling = guide?.cue?.kind === 'verify' && !failed
 
   return (

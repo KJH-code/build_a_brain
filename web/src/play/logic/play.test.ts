@@ -6,7 +6,8 @@ import { memoryValue, runTrace } from '../../core/trace.ts'
 import type { Circuit } from '../../core/types.ts'
 import { LEVELS, findLevel } from '../../levels/index.ts'
 import { guideStep } from './guide.ts'
-import { josa } from './names.ts'
+import { whyNotConnect, whyNotPaste } from './explain.ts'
+import { KIND_NAME, josa, titlesOf } from './names.ts'
 import { Playhead, advance } from './playhead.ts'
 import { LiveRun, activeWires, liveLook, traceRecording } from './recording.ts'
 import { levelRows } from './rows.ts'
@@ -116,8 +117,8 @@ describe('타임라인과 판정', () => {
   it('실패한 이유를 문장으로 말한다', () => {
     const early = findLevel('1-2')!
     const [first] = grade(early, link(newBoard(early), 1, 2)).cases
-    expect(reasons(early, first)).toEqual(['손에 8틱보다 빠른 3틱에 도착했다'])
-    expect(reasons(early, grade(early, newBoard(early)).cases[0])).toEqual(['손에 1번 와야 하는데 한 번도 오지 않았다'])
+    expect(reasons(early, first)).toEqual(['손에 8틱보다 빠른 3틱에 도착했어요'])
+    expect(reasons(early, grade(early, newBoard(early)).cases[0])).toEqual(['손에 1번 와야 하는데 한 번도 오지 않았어요'])
     const beat = findLevel('1-3')!
     expect(reasons(beat, grade(beat, newBoard(beat)).cases[0])[0]).toMatch(/^8틱부터 24틱까지 심장에 17번 와야/)
     expect(reasons(beat, grade(beat, beat.reference).cases[0])).toEqual([])
@@ -126,6 +127,37 @@ describe('타임라인과 판정', () => {
 
   it('조사를 받침에 맞춘다', () => {
     expect([josa('눈', '은', '는'), josa('귀', '은', '는'), josa('A', '은', '는'), josa('', '은', '는')]).toEqual(['눈은', '귀는', 'A는', '는'])
+    const nums = Array.from({ length: 11 }, (_, n) => josa(String(n), '이', '가'))
+    expect(nums).toEqual(['0이', '1이', '2가', '3이', '4가', '5가', '6이', '7이', '8이', '9가', '10이'])
+  })
+
+  it('모든 장치와 부품 이름에 맞는 조사가 붙는다', () => {
+    const titles = new Set(LEVELS.flatMap((lv) => Object.values(titlesOf(lv))))
+    expect([...titles].map((t) => josa(t, '은', '는')).sort()).toEqual([
+      '눈은', '눈꺼풀은', '피부는', '손은', '심장은', '귀는', '고개는', '굽힘 신호는', '펴는 근육은', '반응은', '근육은',
+      '닿음은', '쥐기는', '놓기는', '잊기는', '넣기는', '빼기는', '비었다는', '뺐다는', '수 A는', '수 B는', '시작은', '결과는',
+    ].sort())
+    const why = Object.keys(KIND_NAME).map((kind) => (
+      whyNotPaste({ nodes: [{ kind: kind as keyof typeof KIND_NAME, gx: 0, gy: 0 }], wires: [] }, [])
+    ))
+    expect(why).toEqual(['뉴런을', '지연선을', '기억을', '입력을', '출력을', '상시 발화를'].map((w) => `여기서는 ${w} 쓸 수 없어요`))
+  })
+
+  it('조립한 문장은 모든 레벨의 이름과 숫자에서 해요체로 끝난다', () => {
+    for (const lv of LEVELS) {
+      const board = newBoard(lv)
+      const titles = titlesOf(lv)
+      for (const n of board.nodes) {
+        const text = whyNotConnect(board, n.id, 'out', n.id, 'in', titles)
+        expect(text).toBe(n.kind === 'output' ? `${titles[n.label]}에서는 선이 나갈 수 없어요` : `${titles[n.label]}에는 선이 들어갈 수 없어요`)
+      }
+      for (const [want, got] of [[0, 1], [1, 0], [2, 9], [10, 3]]) {
+        const all = (count: number) => Object.fromEntries(lv.outputs.map((o) => [o.name, { count, first: 1 }]))
+        const lines = reasons(lv, { ok: false, early: lv.outputs.map((o) => o.name), got: all(got), want: all(want) })
+        expect(lines).toHaveLength(lv.outputs.length * 2)
+        for (const line of lines) expect(line).toMatch(/(오지 않았|번 왔|틱에 도착했)어요$/)
+      }
+    }
   })
 })
 

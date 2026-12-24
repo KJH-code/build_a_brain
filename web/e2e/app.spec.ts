@@ -40,8 +40,8 @@ test('처음 열면 첫 레벨로 이끈다', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('reflex')
   await expect(page.getByText(/^푼 레벨 0\/\d+$/)).toBeVisible()
   await expect(level(page, '1-1')).toContainText('지금 할 차례')
-  await expect(level(page, '1-2')).toContainText('열려 있다')
-  await expect(level(page, '1-3')).toContainText('잠겨 있다')
+  await expect(level(page, '1-2')).toContainText('열려 있어요')
+  await expect(level(page, '1-3')).toContainText('잠겨 있어요')
   await expectNoOverflow(page)
   for (const link of await page.locator('main a, main button').all()) {
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44)
@@ -82,10 +82,10 @@ test('키보드로 레벨에 닿고 초점이 보인다', async ({ page }) => {
 
 test('잠긴 레벨은 알리고, 그래도 열 수 있다', async ({ page }) => {
   await page.goto('/#/level/3-1')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('아직 잠겨 있다')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('아직 잠겨 있어요')
   await expectNoOverflow(page)
   await page.getByRole('button', { name: '그래도 열기' }).click()
-  await expect(page.getByText('잠겨 있다')).toHaveCount(0)
+  await expect(page.getByText('잠겨 있어요')).toHaveCount(0)
   await expect(page).toHaveTitle('3-1 경로 맞추기 · reflex')
 })
 
@@ -119,7 +119,7 @@ test('진행 지우기는 확인한 뒤에 지운다', async ({ page }) => {
 test('저장값이 깨져도 뜬다', async ({ page }) => {
   await seed(page, '{"v":1,"levels":{"1-1":')
   await page.goto('/')
-  await expect(page.getByText('읽을 수 없는 부분이 있다')).toBeVisible()
+  await expect(page.getByText('읽을 수 없는 부분이 있어요')).toBeVisible()
   await expect(level(page, '1-1')).toBeVisible()
   await expectNoOverflow(page)
 })
@@ -129,7 +129,7 @@ test('저장소를 쓸 수 없어도 뜨고, 그 사실을 알린다', async ({ 
     Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError') } })
   })
   await page.goto('/')
-  await expect(page.getByText('진행을 저장할 수 없다')).toBeVisible()
+  await expect(page.getByText('진행을 저장할 수 없어요')).toBeVisible()
   await expect(level(page, '1-1')).toBeVisible()
 })
 
@@ -145,11 +145,11 @@ test('다른 탭에서 깬 기록이 바로 보인다', async ({ page, context }
 
 test('깨진 공유 링크와 없는 주소를 알린다', async ({ page }) => {
   for (const [hash, heading] of [
-    ['/level/1-1/s/r1.broken', '공유 링크가 깨졌다'],
-    ['/level/1-1/s/', '공유 링크가 깨졌다'],
-    ['/sandbox/s/x', '공유 링크가 깨졌다'],
-    ['/level/9-9', '9-9 레벨은 없다'],
-    ['/nowhere', '없는 주소다'],
+    ['/level/1-1/s/r1.broken', '공유 링크가 깨졌어요'],
+    ['/level/1-1/s/', '공유 링크가 깨졌어요'],
+    ['/sandbox/s/x', '공유 링크가 깨졌어요'],
+    ['/level/9-9', '9-9 레벨은 없어요'],
+    ['/nowhere', '없는 주소예요'],
   ]) {
     await page.goto(`/#${hash}`)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
@@ -164,7 +164,7 @@ test('공유받은 회로는 내 것으로 가져올 때만 저장된다', async
   const mine = 'r1.I-1-0-1-0-657965_O-2-4-1-0-6c6964_n-3-1-1-0..4'
   await seed(page, { v: 1, levels: { '1-1': { circuit: mine, best: null, cleared: false } }, sandbox: null })
   await page.goto(`/#/level/1-1/s/${SOLVED}`)
-  await expect(page.getByText('공유받은 회로다. 고쳐도 저장되지 않는다.')).toBeVisible()
+  await expect(page.getByText('공유받은 회로예요. 고쳐도 저장되지 않아요.')).toBeVisible()
   expect(await page.evaluate(() => {
     const root = document.querySelector('.shared')!
     return root.getBoundingClientRect().bottom <= window.innerHeight

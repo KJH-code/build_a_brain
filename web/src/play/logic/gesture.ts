@@ -144,7 +144,7 @@ function beginDrag(ctx: GestureContext, g: Gesture & { kind: 'press' }, p: Point
   }
   const ports = outPorts(node.kind)
   if (ports.length === 0) {
-    const text = `${nodeName(node, config.titles)}에서는 선이 나갈 수 없다`
+    const text = `${nodeName(node, config.titles)}에서는 선이 나갈 수 없어요`
     return { gesture: { kind: 'spent' }, effects: [edit({ type: 'say', text })] }
   }
   const srcPort = nearestPort(node, ports, g.start)
@@ -243,7 +243,7 @@ function finish(ctx: GestureContext, g: Gesture, p: Pointer): Effect[] {
       if (g.drop) {
         return [edit({ type: 'connect', src: g.src, srcPort: g.srcPort, dst: g.drop.id, dstPort: g.drop.port })]
       }
-      return g.left ? [edit({ type: 'say', text: '다른 부품 위에서 놓아야 이어진다' })] : []
+      return g.left ? [edit({ type: 'say', text: '다른 부품 위에서 놓아야 이어져요' })] : []
     case 'move': return [edit({ type: 'move', ids: g.ids, dx: g.dx, dy: g.dy })]
     case 'marquee': {
       const inside = (v: number, a: number, b: number) => v >= Math.min(a, b) && v <= Math.max(a, b)

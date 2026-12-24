@@ -28,8 +28,8 @@ export function App() {
   } else if (route.name === 'unknown') {
     title = '없는 주소'
     screen = (
-      <Notice title="없는 주소다" actions={<MapLink className="app-button" />}>
-        <p>주소가 잘렸거나 잘못 적혔다. 레벨은 모두 지도에 있다.</p>
+      <Notice title="없는 주소예요" actions={<MapLink className="app-button" />}>
+        <p>주소가 잘렸거나 잘못 적혔어요. 레벨은 모두 지도에 있어요.</p>
       </Notice>
     )
   } else if (route.name === 'sandbox') {
@@ -52,8 +52,8 @@ export function App() {
     if (!level) {
       title = '없는 레벨'
       screen = (
-        <Notice title={`${id} 레벨은 없다`} actions={<MapLink className="app-button" />}>
-          <p>주소가 잘못 적혔거나 번호가 바뀌었다. 지도에서 레벨을 골라라.</p>
+        <Notice title={`${id} 레벨은 없어요`} actions={<MapLink className="app-button" />}>
+          <p>주소가 잘못 적혔거나 번호가 바뀌었어요. 지도에서 레벨을 고르세요.</p>
         </Notice>
       )
     } else if (code !== null) {
@@ -80,7 +80,7 @@ export function App() {
       title = `잠긴 레벨 · ${name}`
       screen = (
         <Notice
-          title="아직 잠겨 있다"
+          title="아직 잠겨 있어요"
           actions={
             <>
               <MapLink className="app-button" />
@@ -88,8 +88,8 @@ export function App() {
             </>
           }
         >
-          <p>{name} 앞에 풀지 않은 레벨이 둘 이상 있다. 하나만 남기면 열린다.</p>
-          <p>앞 레벨에서 배운 것을 여기서 쓴다.</p>
+          <p>{name} 앞에 풀지 않은 레벨이 둘 이상 있어요. 하나만 남기면 열려요.</p>
+          <p>앞 레벨에서 배운 것을 여기서 써요.</p>
         </Notice>
       )
     }
@@ -110,7 +110,7 @@ export function App() {
 function BrokenLink({ path, place }: { path: string; place: string }) {
   return (
     <Notice
-      title="공유 링크가 깨졌다"
+      title="공유 링크가 깨졌어요"
       actions={
         <>
           <a className="app-button" href={`#${path}`}>{place} 열기</a>
@@ -118,8 +118,8 @@ function BrokenLink({ path, place }: { path: string; place: string }) {
         </>
       }
     >
-      <p>링크에 담긴 회로를 읽을 수 없다. 주소가 중간에 잘렸을 수 있다.</p>
-      <p>보낸 사람에게 링크 전체를 다시 받아라.</p>
+      <p>링크에 담긴 회로를 읽을 수 없어요. 주소가 중간에 잘렸을 수 있어요.</p>
+      <p>보낸 사람에게 링크 전체를 다시 받으세요.</p>
     </Notice>
   )
 }

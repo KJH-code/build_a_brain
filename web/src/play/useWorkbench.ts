@@ -39,18 +39,18 @@ export function useWorkbench(config: EditorConfig, start: () => Circuit, onChang
     const { circuit, selection } = store.get()
     const picked = copyNodes(circuit, selection)
     if (picked.nodes.length === 0) {
-      store.dispatch({ type: 'say', text: '고정된 장치는 복사할 수 없다' })
+      store.dispatch({ type: 'say', text: '고정된 장치는 복사할 수 없어요' })
       return
     }
     clipboard.set(picked)
-    store.dispatch({ type: 'say', text: `부품 ${picked.nodes.length}개를 복사했다. 다른 레벨에도 붙일 수 있다` })
+    store.dispatch({ type: 'say', text: `부품 ${picked.nodes.length}개를 복사했어요. 다른 레벨에도 붙일 수 있어요` })
   }, [store])
   const paste = useCallback(() => {
     store.dispatch({ type: 'paste', clip: clipboard.get(), ...spotRef.current })
   }, [store])
   const share = async (onShare: (c: Circuit) => Promise<boolean>) => {
     const ok = await onShare(store.get().circuit).catch(() => false)
-    store.dispatch({ type: 'say', text: ok ? '링크를 복사했다' : '복사하지 못했다' })
+    store.dispatch({ type: 'say', text: ok ? '링크를 복사했어요' : '복사하지 못했어요' })
   }
 
   return { store, editor, spotRef, copy, paste, share, canPaste: clip !== null }

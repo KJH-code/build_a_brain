@@ -118,7 +118,26 @@ describe.each(LEVELS)('$id', (lv: LevelDef) => {
     const texts = [lv.name, lv.desc, lv.learned, ...lv.hints, ...titles, ...lv.cases.map((c) => c.note)]
     for (const text of texts) {
       expect(text.trim()).not.toBe('')
-      expect(text).not.toMatch(/뇌|요\./)
+      expect(text).not.toMatch(/뇌/)
+    }
+  })
+
+  it('글은 모두 해요체다', () => {
+    for (const text of [lv.desc, lv.learned, ...lv.hints, ...lv.cases.map((c) => c.note)]) {
+      for (const sentence of text.split(/[.?!](?:\s+|$)/).filter(Boolean)) {
+        // 문장이 아닌 것은 "A = 3", "2 x 3 = 6" 같은 식뿐이다
+        expect(sentence).toMatch(/요$|^[AB\d]+( [-x=] [AB\d]+)+$/)
+      }
+      expect(text).not.toMatch(/주세요|!/)
+    }
+    for (const text of [lv.desc, lv.learned]) expect(text).not.toContain('보세요')
+    for (const hint of lv.hints) expect(hint.split('보세요').length).toBeLessThanOrEqual(2)
+  })
+
+  it('숫자 뒤의 조사는 읽는 소리에 맞는다', () => {
+    for (const text of [lv.desc, lv.learned, ...lv.hints, ...lv.cases.map((c) => c.note)]) {
+      expect(text).not.toMatch(/[013678](가|를|는|와|예요)(?![가-힣])/)
+      expect(text).not.toMatch(/[2459](이|을|은|과|이에요)(?![가-힣])/)
     }
   })
 })

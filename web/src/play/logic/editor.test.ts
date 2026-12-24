@@ -27,15 +27,15 @@ describe('편집', () => {
       const s = run(start(), ...a)
       return [s.notice?.text, s.past.length]
     }
-    expect(say({ type: 'place', gx: 0, gy: 1 })).toEqual(['이미 찬 칸이다', 0])
-    expect(say({ type: 'place', gx: -1, gy: 0 })).toEqual(['판 밖에는 놓을 수 없다', 0])
-    expect(say(link(2, 1))).toEqual(['눈꺼풀에서는 선이 나갈 수 없다', 0])
-    expect(say(link(1, 1))).toEqual(['눈에는 선이 들어갈 수 없다', 0])
-    expect(say(link(1, 2), link(1, 2))).toEqual(['이미 이어져 있다', 1])
-    expect(say({ type: 'erase', nodes: [2], wires: [] })).toEqual(['눈꺼풀은 지울 수 없다', 0])
-    expect(say({ type: 'move', ids: [1], dx: 1, dy: 0 })).toEqual(['고정된 장치는 옮길 수 없다', 0])
-    expect(say({ type: 'reset', circuit: newBoard(level) })).toEqual(['이미 빈 판이다', 0])
-    expect(say({ type: 'paste', clip: null, gx: 0, gy: 0 })).toEqual(['복사한 것이 없다', 0])
+    expect(say({ type: 'place', gx: 0, gy: 1 })).toEqual(['이미 찬 칸이에요', 0])
+    expect(say({ type: 'place', gx: -1, gy: 0 })).toEqual(['판 밖에는 놓을 수 없어요', 0])
+    expect(say(link(2, 1))).toEqual(['눈꺼풀에서는 선이 나갈 수 없어요', 0])
+    expect(say(link(1, 1))).toEqual(['눈에는 선이 들어갈 수 없어요', 0])
+    expect(say(link(1, 2), link(1, 2))).toEqual(['이미 이어져 있어요', 1])
+    expect(say({ type: 'erase', nodes: [2], wires: [] })).toEqual(['눈꺼풀은 지울 수 없어요', 0])
+    expect(say({ type: 'move', ids: [1], dx: 1, dy: 0 })).toEqual(['고정된 장치는 옮길 수 없어요', 0])
+    expect(say({ type: 'reset', circuit: newBoard(level) })).toEqual(['이미 빈 판이에요', 0])
+    expect(say({ type: 'paste', clip: null, gx: 0, gy: 0 })).toEqual(['복사한 것이 없어요', 0])
   })
 
   it('한 획으로 지운 것은 한 번에 되돌아온다', () => {
@@ -64,7 +64,7 @@ describe('편집', () => {
     expect(s.selection).toEqual([4])
     for (let i = 0; i < 20; i++) s = reduceEditor(s, { type: 'duplicate' })
     expect(s.circuit.nodes).toHaveLength(15)
-    expect(s.notice?.text).toBe('붙여넣을 빈자리가 없다')
+    expect(s.notice?.text).toBe('붙여넣을 빈자리가 없어요')
   })
 
   it('이 레벨에 없는 부품은 붙이지 못한다', () => {
@@ -73,9 +73,9 @@ describe('편집', () => {
       const clip = copyNodes(from.circuit, [from.id])
       return reduceEditor(startEditor({ ...config, parts }, newBoard(level)), { type: 'paste', clip, gx: 2, gy: 1 })
     }
-    expect(paste('memory', 0, ['neuron']).notice?.text).toBe('여기서는 기억을 쓸 수 없다')
-    expect(paste('input', 0, ['neuron', 'seed']).notice?.text).toBe('여기서는 입력을 쓸 수 없다')
-    expect(paste('neuron', 2, ['neuron']).notice?.text).toBe('여기서는 씨앗을 쓸 수 없다')
+    expect(paste('memory', 0, ['neuron']).notice?.text).toBe('여기서는 기억을 쓸 수 없어요')
+    expect(paste('input', 0, ['neuron', 'seed']).notice?.text).toBe('여기서는 입력을 쓸 수 없어요')
+    expect(paste('neuron', 2, ['neuron']).notice?.text).toBe('여기서는 씨앗을 쓸 수 없어요')
     expect(paste('neuron', 2, ['neuron', 'seed']).circuit.nodes).toHaveLength(3)
   })
 
@@ -87,6 +87,6 @@ describe('편집', () => {
     expect(reduceEditor(s, { type: 'rename', id: 2, label: '가'.repeat(50) }).circuit.nodes[0].label).toHaveLength(40)
     for (let i = 0; i < 480; i++) s = reduceEditor(s, { type: 'place', gx: i % 24, gy: Math.floor(i / 24) })
     expect(s.circuit.nodes).toHaveLength(MAX_NODES)
-    expect(s.notice?.text).toBe('부품은 400개까지 놓을 수 있다')
+    expect(s.notice?.text).toBe('부품은 400개까지 놓을 수 있어요')
   })
 })

@@ -24,8 +24,8 @@ export function useShare(path: string): [(circuit: Circuit) => Promise<boolean>,
   }, [path])
 
   const dialog = link !== null && (
-    <Dialog title="링크를 직접 복사하라" onClose={() => setLink(null)}>
-      <p>브라우저가 자동 복사를 막았다. 아래 주소를 골라 복사한다.</p>
+    <Dialog title="링크를 직접 복사하세요" onClose={() => setLink(null)}>
+      <p>브라우저가 자동 복사를 막았어요. 아래 주소를 골라 복사하세요.</p>
       <input
         className="app-link-field"
         aria-label="공유 링크"

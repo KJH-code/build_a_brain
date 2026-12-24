@@ -61,12 +61,12 @@ export function MapScreen() {
     <main className={`map map-${mode}`}>
       {!canSave && (
         <p className="map-warning" role="status">
-          이 브라우저에는 진행을 저장할 수 없다. 창을 닫으면 사라진다.
+          이 브라우저에는 진행을 저장할 수 없어요. 창을 닫으면 사라져요.
         </p>
       )}
       {damaged && (
         <p className="map-warning" role="status">
-          저장된 기록에 읽을 수 없는 부분이 있다. 읽은 만큼만 보여주고, 원본은 따로 남겨 둔다.
+          저장된 기록에 읽을 수 없는 부분이 있어요. 읽은 만큼만 보여주고, 원본은 따로 남겨 둬요.
         </p>
       )}
 
@@ -75,7 +75,7 @@ export function MapScreen() {
           <div className="map-title">
             <p className="map-figure">도판 1</p>
             <h1>reflex</h1>
-            <p>뉴런을 이어 반사 신경을 만드는 퍼즐이다.</p>
+            <p>뉴런을 이어 반사 신경을 만드는 퍼즐이에요.</p>
           </div>
           <div className="map-start">
             {next ? (
@@ -84,7 +84,7 @@ export function MapScreen() {
                 <span className="map-start-level">{next.id} {next.name}</span>
               </a>
             ) : (
-              <p>모든 레벨을 풀었다. 기준보다 작은 회로를 찾아보라.</p>
+              <p>모든 레벨을 풀었어요. 기준보다 작은 회로에 도전하세요.</p>
             )}
             <a className="app-link" href={`#${sandboxPath}`}>자유 편집</a>
             <p className="map-count">푼 레벨 <strong>{done}/{LEVELS.length}</strong></p>
@@ -138,18 +138,18 @@ export function MapScreen() {
 
         <footer className="map-foot">
           <div className="map-about">
-            <p>눈과 피부로 들어온 신호를 근육까지 잇는 퍼즐이다. 뉴런 하나가 하는 일은 단순하다. 그런데 잇는 모양에 따라 때를 맞추고, 수를 기억하고, 계산도 한다.</p>
+            <p>눈과 피부로 들어온 신호를 근육까지 잇는 퍼즐이에요. 뉴런 하나가 하는 일은 단순하지만, 잇는 모양에 따라 때를 맞추고, 수를 기억하고, 계산도 해요.</p>
           </div>
           <div className="map-key">
-            <p>도판 1. 척수에서 갈라져 나온 신경. 진한 선은 푼 레벨, 가는 선은 열린 레벨, 점선은 잠긴 레벨이다.</p>
+            <p>도판 1. 척수에서 갈라져 나온 신경. 진한 선은 푼 레벨, 가는 선은 열린 레벨, 점선은 잠긴 레벨이에요.</p>
             <button className="app-link" onClick={() => setErasing(true)}>진행 지우기</button>
           </div>
         </footer>
       </div>
 
       {erasing && (
-        <Dialog title="진행을 모두 지울까?" onClose={() => setErasing(false)}>
-          <p>깬 기록과 만들던 회로, 자유 편집 회로가 모두 사라진다. 되돌릴 수 없다.</p>
+        <Dialog title="진행을 모두 지울까요?" onClose={() => setErasing(false)}>
+          <p>깬 기록과 만들던 회로, 자유 편집 회로가 모두 사라져요. 되돌릴 수 없어요.</p>
           <p className="app-dialog-actions">
             <button className="app-link" onClick={() => setErasing(false)}>그대로 두기</button>
             <button
@@ -197,7 +197,7 @@ function Nerve({ art, status }: { art: NerveArt; status: Status }) {
   )
 }
 
-const STATUS_TEXT = { next: '지금 할 차례', open: '열려 있다', locked: '잠겨 있다' }
+const STATUS_TEXT = { next: '지금 할 차례', open: '열려 있어요', locked: '잠겨 있어요' }
 
 function LevelLink({ level, status, best }: { level: LevelDef; status: Status; best: Score | null }) {
   return (
@@ -211,13 +211,13 @@ function LevelLink({ level, status, best }: { level: LevelDef; status: Status; b
 }
 
 function Record({ best, base }: { best: Score | null; base: Score }) {
-  if (!best) return '풀었다'
+  if (!best) return '풀었어요'
   const gap = compareScore(best, base)
   return (
     <>
       <span>뉴런 {best.neurons} · 시냅스 {best.synapses}</span>{' '}
       <span>(기준 {base.neurons} · {base.synapses})</span>{' '}
-      {gap <= 0 && <strong>{gap < 0 ? '기준보다 작다' : '기준 달성'}</strong>}
+      {gap <= 0 && <strong>{gap < 0 ? '기준보다 작아요' : '기준 달성'}</strong>}
     </>
   )
 }

@@ -141,7 +141,7 @@ function paste(s: EditorState, clip: Clip, gx: number, gy: number): EditorState 
   const why = whyNotPaste(clip, parts)
   if (why) return say(s, why)
   const pasted = pasteNear(s.circuit, clip, gx, gy, cols, rows)
-  if (!pasted) return say(s, '붙여넣을 빈자리가 없다')
+  if (!pasted) return say(s, '붙여넣을 빈자리가 없어요')
   // 붙인 것을 바로 끌어 옮길 수 있게 고르기 도구로 바꾼다
   return commit(s, pasted.circuit, { selection: pasted.ids, tool: 'select' })
 }
@@ -166,7 +166,7 @@ export function reduceEditor(s: EditorState, a: EditorAction): EditorState {
     case 'connect': {
       const next = connect(c, a.src, a.srcPort, a.dst, a.dstPort)
       if (next) return commit(s, next)
-      return say(s, whyNotConnect(c, a.src, a.srcPort, a.dst, a.dstPort, titles) ?? '이을 수 없다')
+      return say(s, whyNotConnect(c, a.src, a.srcPort, a.dst, a.dstPort, titles) ?? '이을 수 없어요')
     }
     case 'toggle': {
       if (!c.wires.some((w) => wireKey(w) === a.wire)) return s
@@ -180,7 +180,7 @@ export function reduceEditor(s: EditorState, a: EditorAction): EditorState {
       const wires = new Set(a.wires)
       const kept = c.wires.filter((w) => !wires.has(wireKey(w)))
       if (removable.length === 0 && kept.length === c.wires.length) {
-        return nodes.length > 0 ? say(s, `${josa(nodeName(nodes[0], titles), '은', '는')} 지울 수 없다`) : s
+        return nodes.length > 0 ? say(s, `${josa(nodeName(nodes[0], titles), '은', '는')} 지울 수 없어요`) : s
       }
       return commit(s, removeNodes({ ...c, wires: kept }, removable), { stroke: a.stroke ?? null })
     }
@@ -189,7 +189,7 @@ export function reduceEditor(s: EditorState, a: EditorAction): EditorState {
       const next = moveNodes(c, a.ids, a.dx, a.dy, cols, rows)
       if (next) return commit(s, next)
       const free = c.nodes.some((n) => a.ids.includes(n.id) && !n.locked)
-      return say(s, free ? '거기에는 자리가 없다' : '고정된 장치는 옮길 수 없다')
+      return say(s, free ? '거기에는 자리가 없어요' : '고정된 장치는 옮길 수 없어요')
     }
     case 'seed': {
       const n = c.nodes.find((x) => x.id === a.id)
@@ -209,14 +209,14 @@ export function reduceEditor(s: EditorState, a: EditorAction): EditorState {
     }
     case 'duplicate': {
       const clip = copyNodes(c, s.selection)
-      if (clip.nodes.length === 0) return say(s, '고정된 장치는 복제할 수 없다')
+      if (clip.nodes.length === 0) return say(s, '고정된 장치는 복제할 수 없어요')
       const picked = c.nodes.filter((n) => !n.locked && s.selection.includes(n.id))
       return paste(s, clip, Math.min(...picked.map((n) => n.gx)), Math.min(...picked.map((n) => n.gy)))
     }
     case 'paste':
-      return a.clip ? paste(s, a.clip, a.gx, a.gy) : say(s, '복사한 것이 없다')
+      return a.clip ? paste(s, a.clip, a.gx, a.gy) : say(s, '복사한 것이 없어요')
     case 'reset': {
-      if (c.wires.length === 0 && c.nodes.length === a.circuit.nodes.length) return say(s, '이미 빈 판이다')
+      if (c.wires.length === 0 && c.nodes.length === a.circuit.nodes.length) return say(s, '이미 빈 판이에요')
       // 지운 노드의 번호를 다시 쓰지 않는다
       return commit(s, { ...a.circuit, nextId: Math.max(c.nextId, a.circuit.nextId) }, { selection: [] })
     }

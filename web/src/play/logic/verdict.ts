@@ -16,11 +16,11 @@ export function reasons(
     const lines: string[] = []
     if (got.count !== want.count) {
       const hope = want.count === 0 ? '오지 않아야' : `${want.count}번 와야`
-      const fact = got.count === 0 ? '한 번도 오지 않았다' : `${got.count}번 왔다`
+      const fact = got.count === 0 ? '한 번도 오지 않았어요' : `${got.count}번 왔어요`
       lines.push(`${when}${title}에 ${hope} 하는데 ${fact}`)
     }
     if (result.early.includes(name)) {
-      lines.push(`${title}에 ${level.earliest[name]}틱보다 빠른 ${got.first}틱에 도착했다`)
+      lines.push(`${title}에 ${level.earliest[name]}틱보다 빠른 ${got.first}틱에 도착했어요`)
     }
     return lines
   })

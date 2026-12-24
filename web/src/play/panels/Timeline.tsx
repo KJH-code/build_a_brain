@@ -55,7 +55,7 @@ const Tracks = memo(function Tracks({ rows, first, last, settle, w, width }: Omi
       {settle !== null && (
         <>
           <rect className={s.watch} x={x(settle)} y={0} width={x(last + 1) - x(settle)} height={height} />
-          {settle > 0 && <text className={s.zone} x={x(0) + 4} y={11}>세지 않는다</text>}
+          {settle > 0 && <text className={s.zone} x={x(0) + 4} y={11}>세지 않아요</text>}
           <text className={s.zone} x={x(settle) + 4} y={11}>관찰</text>
         </>
       )}
@@ -138,7 +138,7 @@ export function Timeline({ rows, first, last, settle, playhead }: Props) {
         width={width}
         height={height}
         role="img"
-        aria-label="타임라인. 끌면 그 틱의 상태를 본다. 화살표 키로 한 틱씩 움직인다"
+        aria-label="타임라인. 끌면 그 틱의 상태를 볼 수 있어요. 화살표 키로 한 틱씩 움직여요"
         data-testid="timeline"
         onPointerDown={(e) => {
           if (e.button !== 0) return

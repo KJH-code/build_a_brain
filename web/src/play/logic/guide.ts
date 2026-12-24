@@ -37,22 +37,22 @@ export function guideStep(c: Circuit, tool: Tool): GuideStep | null {
   if (!eye || !lid) return null
   const reached = spread(c, eye.id, 'on')
   if (reached.has(lid.id)) {
-    return { step: 4, text: '길이 이어졌다. 검증을 눌러 확인한다', cue: { kind: 'verify' } }
+    return { step: 4, text: '길이 이어졌어요. 검증을 눌러 확인하세요', cue: { kind: 'verify' } }
   }
   if (c.wires.some((w) => w.w === -1)) {
-    return { step: 3, text: '파란 선은 신호를 막는다. 선을 눌러 검은 선으로 되돌린다', cue: null }
+    return { step: 3, text: '파란 선은 신호를 막아요. 선을 눌러 검은 선으로 되돌리세요', cue: null }
   }
   const neurons = c.nodes.filter((n) => n.kind === 'neuron')
   if (neurons.length === 0) {
-    const text = isPart(tool) ? '빈 칸을 눌러 뉴런을 놓는다' : '뉴런 도구를 고르고 빈 칸을 눌러 뉴런을 놓는다'
+    const text = isPart(tool) ? '빈 칸을 눌러 뉴런을 놓으세요' : '뉴런 도구를 고르고 빈 칸을 눌러 뉴런을 놓으세요'
     return { step: 1, text, cue: { kind: 'cell', gx: Math.floor((eye.gx + lid.gx) / 2), gy: eye.gy } }
   }
-  if (tool === 'erase') return { step: 2, text: '뉴런 도구를 고르면 선을 이을 수 있다', cue: null }
+  if (tool === 'erase') return { step: 2, text: '뉴런 도구를 고르면 선을 이을 수 있어요', cue: null }
   const pickLast = (set: Set<number>): CircuitNode | undefined => neurons.filter((n) => set.has(n.id)).at(-1)
   const fromEye = pickLast(reached)
   if (fromEye) {
-    return { step: 3, text: '뉴런을 누른 채 눈꺼풀까지 끌어 잇는다', cue: { kind: 'link', from: fromEye.id, to: lid.id } }
+    return { step: 3, text: '뉴런을 누른 채 눈꺼풀까지 끌어 이으세요', cue: { kind: 'link', from: fromEye.id, to: lid.id } }
   }
   const next = pickLast(spread(c, lid.id, 'back')) ?? neurons[0]
-  return { step: 2, text: '눈을 누른 채 뉴런까지 끌어 잇는다', cue: { kind: 'link', from: eye.id, to: next.id } }
+  return { step: 2, text: '눈을 누른 채 뉴런까지 끌어 이으세요', cue: { kind: 'link', from: eye.id, to: next.id } }
 }

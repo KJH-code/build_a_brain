@@ -14,15 +14,15 @@ export function SharedFrame({ replacesMine, onTake, children }: Props) {
   return (
     <div className="shared">
       <div className="shared-bar">
-        <p>공유받은 회로다. 고쳐도 저장되지 않는다.</p>
+        <p>공유받은 회로예요. 고쳐도 저장되지 않아요.</p>
         <button className="app-link" onClick={() => (replacesMine() ? setAsking(true) : onTake())}>
           내 회로로 가져오기
         </button>
       </div>
       <div className="shared-body">{children}</div>
       {asking && (
-        <Dialog title="내 회로를 바꿀까?" onClose={() => setAsking(false)}>
-          <p>여기에는 만들던 회로가 이미 있다. 가져오면 그 회로는 사라진다. 깬 기록은 남는다.</p>
+        <Dialog title="내 회로를 바꿀까요?" onClose={() => setAsking(false)}>
+          <p>여기에는 만들던 회로가 이미 있어요. 가져오면 그 회로는 사라지고, 깬 기록은 남아요.</p>
           <p className="app-dialog-actions">
             <button className="app-link" onClick={() => setAsking(false)}>그대로 두기</button>
             <button className="app-button" onClick={onTake}>바꾸기</button>

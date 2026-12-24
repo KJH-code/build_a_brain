@@ -73,7 +73,7 @@ describe('손동작', () => {
     rig.drag([1, 3], [1, 2])
     expect(rig.editor.circuit.nodes.map((n) => [n.gx, n.gy])).toEqual([[1, 2], [4, 0]])
     rig.drag([1, 2], [1, 1])
-    expect(rig.editor.notice?.text).toBe('거기에는 자리가 없다')
+    expect(rig.editor.notice?.text).toBe('거기에는 자리가 없어요')
   })
 
   it('옮기기를 누르고 빈 칸을 누르면 그리로 간다', () => {

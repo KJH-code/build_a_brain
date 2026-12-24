@@ -50,7 +50,7 @@ test('틀린 회로는 이유를 보여주고, 고치면 판정이 사라진다'
   await openLevel(page, '1-2')
   await wireNodes(page, 'skin', 'hand')
   await verify(page)
-  await expect(page.getByTestId('reason')).toContainText('손에 8틱보다 빠른 3틱에 도착했다')
+  await expect(page.getByTestId('reason')).toContainText('손에 8틱보다 빠른 3틱에 도착했어요')
   await expect(page.locator('[data-verdict="fail"]')).toHaveCount(1)
   await tapWire(page, 0)
   await expect(page.getByTestId('reason')).toHaveCount(0)
@@ -124,12 +124,12 @@ test('이을 수 없으면 이유를 말한다', async ({ page }) => {
   await openLevel(page, '2-1')
   const notice = page.getByTestId('notice')
   await wireNodes(page, 'eye', 'ear')
-  await expect(notice).toHaveText('귀에는 선이 들어갈 수 없다')
+  await expect(notice).toHaveText('귀에는 선이 들어갈 수 없어요')
   await wireNodes(page, 'turn', 'eye')
-  await expect(notice).toHaveText('고개에서는 선이 나갈 수 없다')
+  await expect(notice).toHaveText('고개에서는 선이 나갈 수 없어요')
   await wireNodes(page, 'eye', 'turn')
   await wireNodes(page, 'eye', 'turn')
-  await expect(notice).toHaveText('이미 이어져 있다')
+  await expect(notice).toHaveText('이미 이어져 있어요')
 })
 
 test('확대하고 옮긴 뒤에도 놓기와 잇기가 정확하다', async ({ page }) => {
@@ -204,7 +204,7 @@ test('복사한 것을 다른 레벨에 붙인다. 쓸 수 없는 부품은 이�
   await page.evaluate(() => { window.location.hash = '#/level/1-1' })
   await expect(page.getByRole('heading', { level: 1 })).toContainText('첫 신호')
   await page.getByRole('button', { name: '붙여넣기' }).click()
-  await expect(page.getByTestId('notice')).toHaveText('여기서는 지연선을 쓸 수 없다')
+  await expect(page.getByTestId('notice')).toHaveText('여기서는 지연선을 쓸 수 없어요')
   await page.evaluate(() => { window.location.hash = '#/level/3-2' })
   await expect(page.getByRole('heading', { level: 1 })).toContainText('한 번만')
   // 저장된 회로가 그대로 있고, 거기에 하나가 더 붙는다
@@ -253,7 +253,7 @@ test('데스크톱은 스크롤 없이, 좁은 화면은 판이 40% 이상 보�
 test('공유하지 못하면 그렇다고 말한다', async ({ page }) => {
   await openLevel(page, '1-1')
   await page.getByRole('button', { name: '공유' }).click()
-  await expect(page.getByTestId('notice')).toHaveText('복사하지 못했다')
+  await expect(page.getByTestId('notice')).toHaveText('복사하지 못했어요')
 })
 
 test('움직임 줄이기면 신호가 선 위에서 이동하지 않는다', async ({ page }) => {

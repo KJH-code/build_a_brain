@@ -24,7 +24,7 @@ const CONFIG: EditorConfig = {
 function LiveTimeline({ circuit, run, playhead }: { circuit: Circuit; run: LiveRun; playhead: Playhead }) {
   useSyncExternalStore(playhead.subscribe, () => run.last)
   const rows = freeRows(circuit, run, CONFIG.titles)
-  if (rows.length === 0) return <p className={p.empty}>입력과 출력을 놓으면 여기에 신호가 기록된다</p>
+  if (rows.length === 0) return <p className={p.empty}>입력과 출력을 놓으면 여기에 신호가 기록돼요</p>
   return <Timeline rows={rows} first={run.first} last={run.last} settle={null} playhead={playhead} />
 }
 
@@ -48,19 +48,19 @@ export function SandboxScreen({ initial, onChange, onExit, onShare }: SandboxScr
     }
     run.fire(id)
     playhead.emit()
-    if (!playhead.playing) store.dispatch({ type: 'say', text: '다음 틱에 1발 들어간다' })
+    if (!playhead.playing) store.dispatch({ type: 'say', text: '다음 틱에 1발 들어가요' })
   }
 
-  const hint = moving ? '옮길 칸을 누르거나 고른 것을 끈다'
-    : playing ? '입력을 누르면 다음 틱에 1발 들어간다'
-      : tool === 'erase' ? '누르거나 문질러서 지운다'
-        : tool === 'select' ? '눌러서 고른다. 고른 것을 끌면 옮겨지고, 고르지 않은 것을 끌면 선이 이어진다'
-          : '빈 칸을 눌러 놓고 끌어서 잇는다. 선을 누르면 흥분과 억제가 바뀐다'
+  const hint = moving ? '옮길 칸을 누르거나 고른 것을 끌어 옮기세요'
+    : playing ? '입력을 누르면 다음 틱에 1발 들어가요'
+      : tool === 'erase' ? '누르거나 문질러서 지우세요'
+        : tool === 'select' ? '눌러서 고르세요. 고른 것을 끌면 옮겨지고, 고르지 않은 것을 끌면 선이 이어져요'
+          : '빈 칸을 눌러 놓고 끌어서 이으세요. 선을 누르면 흥분과 억제가 바뀌어요'
 
   return (
     <main className={s.free}>
       <TopBar
-        code="" name="자유 편집" task="부품을 마음대로 놓고 입력을 직접 쏘아 본다." score={score(circuit)} par={null}
+        code="" name="자유 편집" task="부품을 마음대로 놓고 입력을 직접 쏠 수 있어요." score={score(circuit)} par={null}
         onExit={onExit} onShare={() => share(onShare)}
       />
       <div className={s.main}>

@@ -15,8 +15,9 @@ export function nodeName(n: Pick<CircuitNode, 'kind' | 'label'>, titles: Titles)
   return (Object.hasOwn(titles, n.label) ? titles[n.label] : n.label) || KIND_NAME[n.kind]
 }
 
-/** 받침에 맞는 조사를 붙인다. 한글로 끝나지 않으면 받침 없는 쪽을 쓴다. */
+/** 받침에 맞는 조사를 붙인다. 숫자는 읽는 소리(영, 일, 이...)를 따르고, 그 밖의 글자는 받침 없는 쪽을 쓴다. */
 export function josa(word: string, closed: string, open: string): string {
+  if (/[013678]$/.test(word)) return word + closed
   const code = word.charCodeAt(word.length - 1) - 0xac00
   return word + (code >= 0 && code < 11172 && code % 28 > 0 ? closed : open)
 }
