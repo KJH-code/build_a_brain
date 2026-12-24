@@ -1,0 +1,170 @@
+.board {
+  display: grid;
+  grid-template: 'head' 48px 'stage' var(--stage) 'verdict' auto / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  background: var(--plate);
+}
+
+/* 판 위쪽 줄: 지금 할 말과 확대 버튼 */
+.head {
+  grid-area: head;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+}
+.message {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  align-items: center;
+  padding: 3px 12px;
+  background: var(--plate);
+  line-height: 1.4;
+}
+.zoom { display: flex; flex: none; background: var(--plate); border-bottom: 1px solid var(--rule); }
+.zoom button {
+  width: var(--hit);
+  height: 47px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+@media (hover: hover) { .zoom button:hover { background: var(--paper-deep); } }
+
+.stage { grid-area: stage; position: relative; overflow: hidden; }
+
+/* 판 아래에 두면 문장이 길어져도 판의 크기와 자리가 그대로다 */
+.verdict {
+  grid-area: verdict;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  line-height: 1.4;
+}
+.verdict:not(:empty) { padding: 3px 4px 3px 12px; border-top: 1px solid var(--rule); }
+
+/* 넓은 화면에는 위쪽 줄에 자리가 넉넉하다 */
+@media (min-width: 960px) {
+  .board[data-first='verdict'] .message { visibility: hidden; }
+  .board[data-first='message'] .verdict { display: none; }
+  .verdict:not(:empty) {
+    grid-area: head;
+    z-index: 3;
+    align-self: start;
+    justify-content: flex-start;
+    min-height: 48px;
+    margin-right: calc(var(--hit) * 3);
+    padding: 1px 12px;
+    border-top: 0;
+    border-bottom: 1px solid var(--rule);
+    background: var(--plate);
+  }
+}
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  font-variant-numeric: tabular-nums;
+}
+.svg[data-over='node'], .svg[data-over='wire'], .svg[data-over='cell'] { cursor: pointer; }
+.svg[data-mode='erase'] { cursor: crosshair; }
+
+.barTop, .barBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.barTop { top: 0; }
+.barBottom { bottom: 0; }
+
+/* 판 */
+.plate { fill: var(--plate); stroke: var(--rule); stroke-width: 1.5; }
+.dot { fill: var(--rule); }
+.quiet { pointer-events: none; }
+
+/* 노드 */
+.body { fill: var(--plate); stroke: var(--tint, var(--ink)); stroke-width: var(--line); }
+.thin { fill: none; stroke: var(--tint, var(--ink)); stroke-width: calc(var(--line) * 0.7); stroke-linecap: round; }
+.line { fill: none; stroke: var(--ink); stroke-width: var(--line); }
+.nucleus { fill: var(--paper-deep); stroke: var(--rule); stroke-width: 1; }
+.myelin { fill: var(--plate); stroke: var(--ink); stroke-width: calc(var(--line) * 0.65); }
+.ring { fill: none; stroke: var(--ink-soft); stroke-width: calc(var(--line) * 0.8); }
+.bead { fill: var(--plate); stroke: var(--ink-soft); stroke-width: calc(var(--line) * 0.7); }
+.portIn { fill: var(--plate); stroke: var(--ink); stroke-width: var(--line); }
+.portOut { fill: var(--ink); stroke: var(--ink); stroke-width: var(--line); }
+.tint1 { --tint: var(--in-1); }
+.tint2 { --tint: var(--in-2); }
+.tint3 { --tint: var(--in-3); }
+
+.svg text { fill: var(--ink); font-size: 13px; text-anchor: middle; }
+.svg text.title {
+  font-size: var(--name);
+  dominant-baseline: hanging;
+  paint-order: stroke;
+  stroke: var(--plate);
+  stroke-width: 4px;
+}
+.svg text.port { font-size: min(17px, var(--name)); }
+.svg text.length {
+  font-size: max(12px, calc(var(--name) * 0.85));
+  dominant-baseline: hanging;
+  fill: var(--ink-soft);
+  paint-order: stroke;
+  stroke: var(--plate);
+  stroke-width: 4px;
+}
+.svg text.seed, .svg text.seedLit { font-size: 12px; font-weight: 600; fill: var(--seed); }
+.svg text.seedLit { fill: var(--plate); }
+.svg text.potential {
+  font-size: var(--name);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--plate);
+  stroke-width: 4px;
+}
+.svg text.count, .svg text.countLit { font-size: 15px; font-weight: 600; }
+.svg text.countLit { fill: var(--plate); }
+.svg text.value { font-size: 26px; font-weight: 600; }
+
+/* 선 */
+.wire { fill: none; stroke: var(--ink); stroke-width: var(--line); }
+.inhibit .wire { stroke: var(--inhibit); }
+.arrow { fill: var(--ink); }
+.loose { fill: none; stroke: var(--ink); stroke-width: var(--line); stroke-dasharray: 5 5; }
+.bar { fill: none; stroke: var(--inhibit); stroke-width: calc(var(--line) * 2); }
+
+/* 스파이크 */
+.spike { fill: var(--spike); }
+.spikeStop { fill: var(--plate); stroke: var(--spike); stroke-width: 2.5; }
+.fired { fill: var(--spike); }
+.waiting { fill: none; stroke: var(--spike); stroke-width: 2.5; stroke-dasharray: 4 3; }
+
+/* 조작 표시 */
+.selected { fill: none; stroke: var(--ink); stroke-width: calc(var(--line) * 0.9); stroke-dasharray: 6 4; }
+.over { fill: none; stroke: var(--rule); stroke-width: calc(var(--line) * 1.5); }
+.overWire { fill: none; stroke: var(--rule); stroke-width: 9px; opacity: 0.55; }
+.open { fill: none; stroke: var(--rule); stroke-width: calc(var(--line) * 1.6); }
+.target { fill: none; stroke: var(--ink); stroke-width: calc(var(--line) * 1.6); }
+.refused { fill: none; stroke: var(--fail); stroke-width: calc(var(--line) * 1.6); stroke-dasharray: 4 4; }
+.ghost { opacity: 0.38; }
+.ghostBad { opacity: 0.5; }
+.cross { fill: none; stroke: var(--fail); stroke-width: 4; }
+.marquee { fill: var(--paper-deep); fill-opacity: 0.4; stroke: var(--ink-soft); stroke-width: var(--line); stroke-dasharray: 5 4; }
+.cue { fill: none; stroke: var(--ink-soft); stroke-width: var(--line); stroke-dasharray: 5 5; }
+.cueLink { opacity: 0.6; }

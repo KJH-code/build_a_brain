@@ -5,3 +5,29 @@ venv/
 
 # 게임 진행/회로 저장 (로컬 상태)
 reflex_save.json
+
+# ---- 유니티 ----
+unity/[Ll]ibrary/
+unity/[Tt]emp/
+unity/[Oo]bj/
+unity/[Bb]uild/
+unity/[Bb]uilds/
+unity/[Ll]ogs/
+unity/[Uu]ser[Ss]ettings/
+unity/[Mm]emoryCaptures/
+unity/[Rr]ecordings/
+unity/*.csproj
+unity/*.sln
+unity/*.unityproj
+unity/*.user
+unity/.vsconfig
+sysinfo.txt
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+crashlytics-build.properties
+
+# ---- .NET (tools/GoldenTest) ----
+[Bb]in/
+[Oo]bj/
+*.user

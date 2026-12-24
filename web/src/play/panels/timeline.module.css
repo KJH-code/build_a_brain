@@ -1,0 +1,68 @@
+.scroller {
+  display: flex;
+  align-items: flex-start;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--plate);
+  border-top: 1px solid var(--rule);
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) var(--plate);
+}
+.names {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex: none;
+  min-width: 72px;
+  max-width: 128px;
+  background: var(--plate);
+  border-right: 1px solid var(--rule);
+}
+.name, .nameExample {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 0 12px;
+  font-size: 13px;
+  line-height: 1;
+}
+.name span, .nameExample span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.5; }
+.nameExample { padding-left: 22px; color: var(--ink-soft); }
+.name i { flex: none; width: 4px; height: 14px; }
+.swatch1 { background: var(--in-1); }
+.swatch2 { background: var(--in-2); }
+.swatch3 { background: var(--in-3); }
+
+.track {
+  display: block;
+  flex: none;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+.watch { fill: var(--paper-deep); fill-opacity: 0.6; }
+.base { stroke: var(--rule); stroke-width: 1; opacity: 0.6; }
+.grid { stroke: var(--rule); stroke-width: 1; opacity: 0.5; }
+.track text { font-size: 11px; fill: var(--ink-soft); }
+.track text.tick { text-anchor: middle; }
+.track text.many { font-size: 13px; font-weight: 600; text-anchor: middle; fill: var(--ink); }
+.track text.manyExample { font-size: 13px; text-anchor: middle; }
+.track text.limitText { text-anchor: end; }
+.tooEarly { fill: var(--rule); fill-opacity: 0.35; }
+.limit { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.in1 { fill: var(--in-1); }
+.in2 { fill: var(--in-2); }
+.in3 { fill: var(--in-3); }
+.out { fill: var(--ink); }
+.example { fill: var(--ink-soft); fill-opacity: 0.45; }
+
+.mismatchCell { fill: none; stroke: var(--fail); stroke-width: 1.5; }
+.mismatchBack { fill: var(--plate); }
+.mismatchCross { fill: none; stroke: var(--fail); stroke-width: 2; }
+.track .mismatch text { font-weight: 600; fill: var(--fail); }
+
+.cursorBand { fill: var(--spike); fill-opacity: 0.09; }
+.cursorLine { stroke: var(--spike); stroke-width: 1.5; }
+.cursorGrip { fill: var(--spike); }
