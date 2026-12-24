@@ -1,14 +1,14 @@
 /* 좁은 화면이 기본: 과제, 판, 도구, 타임라인, 케이스 순서로 쌓는다 */
 .play, .free { display: flex; flex-direction: column; min-height: 100%; }
-.main { display: flex; flex-direction: column; min-width: 0; }
-.main > :first-child { height: max(46dvh, 340px); }
-.free .main > :first-child { height: max(56dvh, 340px); }
+/* --stage 는 회로가 그려지는 자리의 높이다. 그 위의 말 줄은 따로 센다 */
+.main { --stage: max(41dvh, 292px); display: flex; flex-direction: column; min-width: 0; }
+.free .main { --stage: max(51dvh, 292px); }
 .time { min-width: 0; border-top: 1px solid var(--rule); }
 .side { display: flex; flex-direction: column; padding: 4px 16px 32px; border-top: 1px solid var(--rule); }
 
 @media (min-width: 700px) and (max-width: 959px) {
-  .main > :first-child { height: 50dvh; }
-  .free .main > :first-child { height: 60dvh; }
+  .main { --stage: 45dvh; }
+  .free .main { --stage: 55dvh; }
 }
 
 /* 넓은 화면: 스크롤 없이 한눈에 */
@@ -21,8 +21,8 @@
     min-height: 600px;
   }
   .play > header, .free > header { grid-column: 1 / -1; }
-  .main { min-height: 0; }
-  .main > :first-child, .free .main > :first-child { flex: 1; height: auto; }
+  .main, .free .main { --stage: minmax(0, 1fr); min-height: 0; }
+  .main > :first-child { flex: 1; }
   .side { grid-column: 2; grid-row: 2; overflow-y: auto; border-top: 0; border-left: 1px solid var(--rule); padding: 0 18px 18px; }
   .time { grid-column: 1 / -1; grid-row: 3; }
   .time > :last-child { max-height: min(236px, 34dvh); }

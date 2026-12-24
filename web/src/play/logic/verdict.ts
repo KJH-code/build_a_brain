@@ -1,4 +1,5 @@
 import type { CaseResult, Expect, LevelDef } from '../../core/types.ts'
+import type { Row } from './rows.ts'
 
 /** 이 케이스에서 바라는 것: "눈꺼풀 1번" */
 export function wantText(level: Pick<LevelDef, 'outputs'>, want: Record<string, Expect>): string {
@@ -24,4 +25,25 @@ export function reasons(
     }
     return lines
   })
+}
+
+/**
+ * 실패한 케이스가 예시와 처음 달라지는 틱. 통과했으면 null.
+ * 너무 일찍 온 출력이 있으면 그 도착 틱이고, 아니면 개수가 틀린 출력이 관찰 창 안에서 예시와 다르게 받은 첫 틱이다.
+ */
+export function firstMismatch(
+  level: Pick<LevelDef, 'outputs' | 'settle' | 'end'>, result: CaseResult, rows: readonly Row[],
+): number | null {
+  if (result.ok) return null
+  const early = result.early.map((name) => result.got[name].first).filter((t) => t !== null)
+  if (early.length > 0) return Math.min(...early)
+
+  const received = (key: string) => new Map(rows.find((r) => r.key === key)?.marks.map((m) => [m.t, m.n]))
+  const pairs = level.outputs
+    .filter(({ name }) => result.got[name].count !== result.want[name].count)
+    .map(({ name }) => [received(`out:${name}`), received(`ref:${name}`)])
+  for (let t = level.settle; t <= level.end; t++) {
+    if (pairs.some(([mine, example]) => mine.get(t) !== example.get(t))) return t
+  }
+  return null
 }

@@ -7,6 +7,8 @@ const ROW = 24
 const RULER = 26
 /** 한 틱의 최소 폭. 이보다 좁아지면 가로로 스크롤한다 */
 const MIN_TICK = 10
+/** 달라지는 틱에 붙는 이름표의 폭 */
+const LABEL = 38
 
 interface Props {
   rows: readonly Row[]
@@ -14,6 +16,8 @@ interface Props {
   last: number
   /** 관찰 창의 첫 틱. 자유 편집기에는 관찰 창이 없어 null */
   settle: number | null
+  /** 예시와 처음 달라지는 틱. 실패한 케이스가 아니면 null */
+  mismatch?: number | null
   playhead: Playhead
 }
 
@@ -45,7 +49,7 @@ function Track({ row, y, x, w, width }: TrackProps) {
   )
 }
 
-const Tracks = memo(function Tracks({ rows, first, last, settle, w, width }: Omit<Props, 'playhead'> & { w: number; width: number }) {
+const Tracks = memo(function Tracks({ rows, first, last, settle, w, width }: Omit<Props, 'playhead' | 'mismatch'> & { w: number; width: number }) {
   const x = (t: number) => (t - first) * w
   const height = RULER + rows.length * ROW
   const ticks: number[] = []
@@ -70,6 +74,25 @@ const Tracks = memo(function Tracks({ rows, first, last, settle, w, width }: Omi
   )
 })
 
+/** 예시와 처음 달라지는 틱: 칸을 두르는 선과 곱표, 글자 */
+function MismatchMark({ t, first, last, settle, w, height }: {
+  t: number; first: number; last: number; settle: number; w: number; height: number
+}) {
+  const x = (t - first) * w
+  // 글자는 오른쪽에 둔다. 끝이라 자리가 없거나 "관찰" 과 겹치면 왼쪽이다
+  const cramped = x + w + LABEL > (last + 1 - first) * w
+  const overZone = settle >= t && (settle - t) * w < LABEL + w && x > LABEL * 2.5
+  const at = cramped || overZone ? x - LABEL - 6 : x + w + 6
+  return (
+    <g className={s.mismatch} data-testid="mismatch" data-tick={t}>
+      <rect className={s.mismatchCell} x={x + 0.75} y={RULER} width={w - 1.5} height={height - RULER - 1} />
+      <rect className={s.mismatchBack} x={at - 2} y={1} width={LABEL} height={13} />
+      <path className={s.mismatchCross} d={`M${at + 1} 3.5l7 7m0 -7l-7 7`} />
+      <text x={at + 12} y={11}>다름</text>
+    </g>
+  )
+}
+
 function Cursor({ playhead, first, w, height }: { playhead: Playhead; first: number; w: number; height: number }) {
   const tick = useSyncExternalStore(playhead.subscribe, () => playhead.tick)
   const x = (tick - first) * w
@@ -82,7 +105,7 @@ function Cursor({ playhead, first, w, height }: { playhead: Playhead; first: num
   )
 }
 
-export function Timeline({ rows, first, last, settle, playhead }: Props) {
+export function Timeline({ rows, first, last, settle, mismatch = null, playhead }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const [room, setRoom] = useState(0)
   useLayoutEffect(() => {
@@ -108,7 +131,9 @@ export function Timeline({ rows, first, last, settle, playhead }: Props) {
     const follow = () => {
       const x = (playhead.tick - first) * w
       const margin = Math.min(48, room / 4)
-      if (x < el.scrollLeft + margin) el.scrollLeft = x - margin
+      // 보이지 않던 틱으로 건너뛰면 앞뒤가 함께 보이게 가운데에 둔다
+      if (x + w <= el.scrollLeft || x >= el.scrollLeft + room) el.scrollLeft = x - room / 2
+      else if (x < el.scrollLeft + margin) el.scrollLeft = x - margin
       else if (x + w > el.scrollLeft + room - margin) el.scrollLeft = x + w - room + margin
     }
     follow()
@@ -148,6 +173,9 @@ export function Timeline({ rows, first, last, settle, playhead }: Props) {
         onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) seek(e) }}
       >
         {room > 0 && <Tracks rows={rows} first={first} last={last} settle={settle} w={w} width={width} />}
+        {mismatch !== null && settle !== null && (
+          <MismatchMark t={mismatch} first={first} last={last} settle={settle} w={w} height={height} />
+        )}
         <Cursor playhead={playhead} first={first} w={w} height={height} />
       </svg>
     </div>

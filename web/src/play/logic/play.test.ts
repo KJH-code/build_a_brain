@@ -11,7 +11,7 @@ import { KIND_NAME, josa, titlesOf } from './names.ts'
 import { Playhead, advance } from './playhead.ts'
 import { LiveRun, activeWires, liveLook, traceRecording } from './recording.ts'
 import { levelRows } from './rows.ts'
-import { reasons, wantText } from './verdict.ts'
+import { firstMismatch, reasons, wantText } from './verdict.ts'
 
 const link = (c: Circuit, src: number, dst: number) => connect(c, src, 'out', dst, 'in')!
 
@@ -123,6 +123,46 @@ describe('타임라인과 판정', () => {
     expect(reasons(beat, grade(beat, newBoard(beat)).cases[0])[0]).toMatch(/^8틱부터 24틱까지 심장에 17번 와야/)
     expect(reasons(beat, grade(beat, beat.reference).cases[0])).toEqual([])
     expect(wantText(early, first.want)).toBe('손 1번')
+  })
+
+  const mismatches = (id: string, circuit: Circuit) => {
+    const level = findLevel(id)!
+    const run = (c: Circuit, i: number) => {
+      const ex = expand(c)
+      return traceRecording(ex, runTrace(ex.net, level.cases[i].inputs, level.end), level.settle)
+    }
+    return grade(level, circuit).cases.map((result, i) => (
+      firstMismatch(level, result, levelRows(level, circuit, run(circuit, i), run(level.reference, i)))
+    ))
+  }
+  it('예시와 처음 달라지는 틱을 찾는다', () => {
+    // 통과한 케이스에는 없다
+    for (const level of LEVELS) expect(mismatches(level.id, level.reference).every((t) => t === null)).toBe(true)
+    // 너무 일찍 오면 도착한 틱, 관찰 창이 있으면 그 안의 첫 틱
+    const early = newBoard(findLevel('1-2')!)
+    expect(mismatches('1-2', link(early, 1, 2))).toEqual([3])
+    expect(mismatches('1-3', newBoard(findLevel('1-3')!))).toEqual([8])
+    // 되먹임 하나가 빠지면 두 번째로 꺼낼 때에야 어긋난다
+    const { reference } = findLevel('5-3')!
+    const [x, copy] = reference.nodes.filter((n) => n.kind === 'memory')
+    expect(copy.gx).toBeGreaterThan(x.gx)
+    const cut = { ...reference, wires: reference.wires.filter((w) => w.src !== copy.id || w.dst !== copy.id) }
+    expect(cut.wires).toHaveLength(reference.wires.length - 1)
+    expect(mismatches('5-3', cut)[1]).toBe(160)
+  })
+  it('출력이 여럿이면 개수가 틀린 것 가운데 가장 이른 틱이다', () => {
+    const level = { outputs: ['a', 'b', 'c'].map((name) => ({ name, title: name, gx: 0, gy: 0 })), settle: 2, end: 9 }
+    const row = (key: string, marks: [number, number][]) => ({ key, name: '', kind: 'out' as const, tint: 0, marks: marks.map(([t, n]) => ({ t, n })) })
+    const rows = [
+      row('out:a', [[1, 1], [8, 1]]), row('ref:a', []),
+      row('out:b', [[3, 1], [5, 2]]), row('ref:b', [[3, 1], [5, 1]]),
+      // 개수는 맞고 때만 다르다. 실패한 까닭이 아니다
+      row('out:c', [[2, 1]]), row('ref:c', [[4, 1]]),
+    ]
+    const count = (a: number, b: number, c: number) => Object.fromEntries(
+      [['a', a], ['b', b], ['c', c]].map(([k, n]) => [k, { count: n as number, first: null }]),
+    )
+    expect(firstMismatch(level, { ok: false, early: [], got: count(1, 3, 1), want: count(0, 2, 1) }, rows)).toBe(5)
   })
 
   it('조사를 받침에 맞춘다', () => {

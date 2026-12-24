@@ -11,7 +11,7 @@ import { titlesOf } from './logic/names.ts'
 import { Playhead } from './logic/playhead.ts'
 import { type Recording, traceRecording } from './logic/recording.ts'
 import { levelRows } from './logic/rows.ts'
-import { reasons } from './logic/verdict.ts'
+import { firstMismatch, reasons } from './logic/verdict.ts'
 import { CasePanel, Hints } from './panels/CasePanel.tsx'
 import { Cleared } from './panels/Cleared.tsx'
 import { NodeBar } from './panels/NodeBar.tsx'
@@ -45,6 +45,17 @@ function Guide({ guide }: { guide: GuideStep }) {
   return <p data-testid="guide"><span className={p.step}>{guide.step}/{GUIDE_STEPS}</span>{guide.text}</p>
 }
 
+/** 실패한 이유와, 예시와 처음 달라지는 틱으로 가는 버튼 */
+function Failure({ lines, tick, onGo }: { lines: string[]; tick: number | null; onGo(tick: number): void }) {
+  const where = tick === null ? [] : [`${tick}틱에서 예시와 처음 달라져요`]
+  return (
+    <>
+      <p className={p.reason} data-testid="reason"><b>실패</b> {[...lines, ...where].join('. ')}</p>
+      {tick !== null && <button className={p.goTick} onClick={() => onGo(tick)}>{tick}틱으로 가기</button>}
+    </>
+  )
+}
+
 export function PlayScreen({ level, initial, best, onChange, onClear, onExit, onNext, onShare }: PlayScreenProps) {
   const bench = useWorkbench(configOf(level), () => initial ?? newBoard(level), onChange)
   const { store, editor, spotRef, copy, paste, share, canPaste } = bench
@@ -63,6 +74,17 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
   const [closed, setClosed] = useState(false)
   const result = graded?.circuit === circuit ? graded.result : null
 
+  /** 케이스를 고른다. 실패한 케이스면 예시와 처음 달라지는 틱에 세우고, 아니면 처음부터 재생한다 */
+  const openCase = (i: number, judged: GradeResult | null) => {
+    setIndex(i)
+    const now = store.get().circuit
+    const off = judged && !judged.cases[i].ok
+      ? firstMismatch(level, judged.cases[i], levelRows(level, now, record(level, now, i), record(level, level.reference, i)))
+      : null
+    if (off === null) playhead.replay()
+    else playhead.seek(off)
+  }
+
   const verify = () => {
     setClosed(false)
     if (result?.ok) return
@@ -73,16 +95,15 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
       onClear(next.score, now)
       return
     }
-    setIndex(next.cases.findIndex((c) => !c.ok))
-    playhead.replay()
+    openCase(next.cases.findIndex((c) => !c.ok), next)
   }
 
   const failed = result && !result.cases[index].ok ? reasons(level, result.cases[index]) : null
+  const mismatch = useMemo(() => result && firstMismatch(level, result.cases[index], rows), [level, result, index, rows])
   const guide = level.id === '1-1' && !result?.ok ? guideStep(circuit, editor.tool) : null
   const message = notice ? <p data-testid="notice">{notice.text}</p>
-    : failed ? <p className={p.reason} data-testid="reason"><b>실패</b> {failed.join('. ')}</p>
-      : guide ? <Guide guide={guide} />
-        : <p className={p.quiet}>{editor.moving ? '옮길 칸을 누르거나 고른 것을 끌어 옮기세요' : toolHint(editor.tool, level.chapter)}</p>
+    : guide ? <Guide guide={guide} />
+      : <p className={p.quiet}>{editor.moving ? '옮길 칸을 누르거나 고른 것을 끌어 옮기세요' : toolHint(editor.tool, level.chapter)}</p>
   const calling = guide?.cue?.kind === 'verify' && !failed
 
   return (
@@ -94,7 +115,8 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
       <div className={s.main}>
         <Board
           store={store} editor={editor} rec={rec} playhead={playhead} shoots={false} onFire={() => {}} spotRef={spotRef}
-          cue={guide?.cue ?? null} message={message}
+          cue={guide?.cue ?? null} message={message} hushed={notice !== null}
+          verdict={failed && <Failure lines={failed} tick={mismatch} onGo={(t) => playhead.seek(t)} />}
           bar={editor.selection.length > 0 && <NodeBar editor={editor} dispatch={store.dispatch} onCopy={copy} />}
         />
         <ToolBar
@@ -110,7 +132,7 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
       </div>
       <div className={s.time}>
         <Transport playhead={playhead} end={level.end} />
-        <Timeline rows={rows} first={rec.first} last={rec.last} settle={level.settle} playhead={playhead} />
+        <Timeline rows={rows} first={rec.first} last={rec.last} settle={level.settle} mismatch={mismatch} playhead={playhead} />
       </div>
       <aside className={s.side}>
         {result?.ok && !closed && (
@@ -121,10 +143,7 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
         )}
         <CasePanel
           level={level} current={index} result={result}
-          onPick={(i) => {
-            setIndex(i)
-            playhead.replay()
-          }}
+          onPick={(i) => openCase(i, result)}
         />
         <Hints hints={level.hints} />
       </aside>

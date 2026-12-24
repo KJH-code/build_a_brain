@@ -58,6 +58,11 @@
 .out { fill: var(--ink); }
 .example { fill: var(--ink-soft); fill-opacity: 0.45; }
 
+.mismatchCell { fill: none; stroke: var(--fail); stroke-width: 1.5; }
+.mismatchBack { fill: var(--plate); }
+.mismatchCross { fill: none; stroke: var(--fail); stroke-width: 2; }
+.track .mismatch text { font-weight: 600; fill: var(--fail); }
+
 .cursorBand { fill: var(--spike); fill-opacity: 0.09; }
 .cursorLine { stroke: var(--spike); stroke-width: 1.5; }
 .cursorGrip { fill: var(--spike); }
