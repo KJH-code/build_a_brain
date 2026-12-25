@@ -1,7 +1,8 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import type { Circuit } from '../core/types.ts'
 import { Dialog } from './Dialog.tsx'
-import { shareUrl } from './router.ts'
+import { HOSTED } from '../hosted.ts'
+import { shareCode, shareUrl } from './router.ts'
 
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -13,22 +14,25 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/** 공유 링크를 복사하는 함수와, 복사하지 못했을 때 링크를 직접 고르는 창 */
-export function useShare(path: string): [(circuit: Circuit) => Promise<boolean>, ReactNode] {
+/** 링크를 쓸 수 없는 아티팩트에서는 같은 내용을 글로 주고받는다 */
+const THING = HOSTED ? '코드' : '링크'
+
+/** 공유 링크를 복사하는 함수와, 복사하지 못했을 때 링크를 직접 고르는 창. 자유 편집이면 levelId 는 null */
+export function useShare(levelId: string | null): [(circuit: Circuit) => Promise<boolean>, ReactNode] {
   const [link, setLink] = useState<string | null>(null)
   const share = useCallback(async (circuit: Circuit) => {
-    const url = shareUrl(window.location.href, path, circuit)
+    const url = HOSTED ? shareCode(levelId, circuit) : shareUrl(window.location.href, levelId, circuit)
     const copied = await copyText(url)
     if (!copied) setLink(url)
     return copied
-  }, [path])
+  }, [levelId])
 
   const dialog = link !== null && (
-    <Dialog title="링크를 직접 복사하세요" onClose={() => setLink(null)}>
-      <p>브라우저가 자동 복사를 막았어요. 아래 주소를 골라 복사하세요.</p>
+    <Dialog title={`${THING}를 직접 복사하세요`} onClose={() => setLink(null)}>
+      <p>브라우저가 자동 복사를 막았어요. 아래 {HOSTED ? '코드' : '주소'}를 골라 복사하세요.</p>
       <input
         className="app-link-field"
-        aria-label="공유 링크"
+        aria-label={`공유 ${THING}`}
         readOnly
         autoFocus
         value={link}

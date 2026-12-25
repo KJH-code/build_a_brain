@@ -19,7 +19,7 @@ function nextOf(level: LevelDef): (() => void) | null {
 export function OwnLevel({ level }: { level: LevelDef }) {
   const best = useSave().data.levels.get(level.id)?.best ?? null
   const { round, circuit, show } = useSaved(level.id)
-  const [onShare, shareDialog] = useShare(levelPath(level.id))
+  const [onShare, shareDialog] = useShare(level.id)
   const onChange = useCallback((c: Circuit) => {
     show(c)
     store.saveCircuit(level.id, c)
@@ -58,7 +58,7 @@ interface SharedProps {
 export function SharedLevel({ level, circuit, onTaken }: SharedProps) {
   const best = useSave().data.levels.get(level.id)?.best ?? null
   const current = useRef(circuit)
-  const [onShare, shareDialog] = useShare(levelPath(level.id))
+  const [onShare, shareDialog] = useShare(level.id)
   const onChange = useCallback((c: Circuit) => { current.current = c }, [])
 
   const take = () => {

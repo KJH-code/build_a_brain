@@ -6,6 +6,7 @@ import { clipboard } from './logic/clipboard.ts'
 import { type EditorConfig, reduceEditor, startEditor } from './logic/editor.ts'
 import type { Playhead, Reel } from './logic/playhead.ts'
 import { createStore } from './logic/store.ts'
+import { HOSTED } from '../hosted.ts'
 import { modalOpen } from './modal.ts'
 
 /** 알림이 떠 있는 시간 */
@@ -49,9 +50,10 @@ export function useWorkbench(config: EditorConfig, start: () => Circuit, onChang
   const paste = useCallback(() => {
     store.dispatch({ type: 'paste', clip: clipboard.get(), ...spotRef.current })
   }, [store])
+  const shared = HOSTED ? '코드를 복사했어요. 받는 사람은 지도의 "받은 회로 열기"에 붙여 넣으면 돼요' : '링크를 복사했어요'
   const share = async (onShare: (c: Circuit) => Promise<boolean>) => {
     const ok = await onShare(store.get().circuit).catch(() => false)
-    store.dispatch({ type: 'say', text: ok ? '링크를 복사했어요' : '복사하지 못했어요' })
+    store.dispatch({ type: 'say', text: ok ? shared : '복사하지 못했어요' })
   }
 
   return { store, editor, spotRef, copy, paste, share, canPaste: clip !== null }

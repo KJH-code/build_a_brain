@@ -2,9 +2,12 @@ import { useLayoutEffect, useMemo, useState, useSyncExternalStore, type CSSPrope
 import { par } from '../core/grade.ts'
 import type { LevelDef, Score } from '../core/types.ts'
 import { LEVELS } from '../levels/index.ts'
+import { HOSTED } from '../hosted.ts'
 import { groupChapters } from './chapters.ts'
+import { forgetProgress } from './connectCloud.ts'
 import { Dialog } from './Dialog.tsx'
 import { previousHash } from './navigation.ts'
+import { OpenShared } from './OpenShared.tsx'
 import { SPECS, drawCord, drawNerve, placePlate, type Mode, type NerveArt, type Plate } from './plate.ts'
 import { compareScore, nextLevel, openLevels } from './progress.ts'
 import { levelPath, parseHash, sandboxPath } from './router.ts'
@@ -31,6 +34,7 @@ export function MapScreen() {
   const { data, canSave, damaged } = useSave()
   const mode = useSyncExternalStore(subscribeWidth, currentMode)
   const [erasing, setErasing] = useState(false)
+  const [opening, setOpening] = useState(false)
 
   const isCleared = (id: string) => data.levels.get(id)?.cleared ?? false
   const next = nextLevel(LEVELS, isCleared)
@@ -87,6 +91,7 @@ export function MapScreen() {
               <p>모든 레벨을 풀었어요. 기준보다 작은 회로에 도전하세요.</p>
             )}
             <a className="app-link" href={`#${sandboxPath}`}>자유 편집</a>
+            {HOSTED && <button className="app-link" onClick={() => setOpening(true)}>받은 회로 열기</button>}
             <p className="map-count">푼 레벨 <strong>{done}/{LEVELS.length}</strong></p>
           </div>
         </header>
@@ -147,6 +152,7 @@ export function MapScreen() {
         </footer>
       </div>
 
+      {opening && <OpenShared onClose={() => setOpening(false)} />}
       {erasing && (
         <Dialog title="진행을 모두 지울까요?" onClose={() => setErasing(false)}>
           <p>깬 기록과 만들던 회로, 자유 편집 회로가 모두 사라져요. 되돌릴 수 없어요.</p>
@@ -156,6 +162,7 @@ export function MapScreen() {
               className="app-button"
               onClick={() => {
                 store.clear()
+                forgetProgress()
                 setErasing(false)
               }}
             >

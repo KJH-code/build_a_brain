@@ -243,6 +243,13 @@ export class SaveStore {
     this.flush()
   }
 
+  /** 다른 기기에서 온 기록을 합친다 */
+  adopt({ levels, sandbox }: Changes) {
+    for (const [id, change] of levels) this.change(id, change)
+    if (sandbox !== undefined) this.pending.sandbox = sandbox
+    this.flush()
+  }
+
   readonly flush = () => {
     clearTimeout(this.timer)
     if (this.pending.levels.size === 0 && this.pending.sandbox === undefined) return

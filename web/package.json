@@ -6,10 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:hosted": "tsc -b && vite build --mode hosted",
     "typecheck": "tsc -b",
     "lint": "oxlint",
     "test": "vitest run",
     "e2e": "playwright test --trace off",
+    "e2e:hosted": "playwright test --trace off --config playwright.hosted.config.ts",
     "preview": "vite preview",
     "check": "npm run typecheck && npm run lint && npm test && npm run build"
   },
