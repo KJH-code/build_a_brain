@@ -5,6 +5,7 @@ import { grade, par } from '../core/grade.ts'
 import { runTrace } from '../core/trace.ts'
 import type { CaseResult, Circuit, GradeResult, LevelDef } from '../core/types.ts'
 import { Board } from './board/Board.tsx'
+import { isLively } from './lively.ts'
 import type { EditorConfig, Tool } from './logic/editor.ts'
 import { GUIDE_STEPS, type GuideStep, SELECT_HINT, guideStep } from './logic/guide.ts'
 import { titlesOf } from './logic/names.ts'
@@ -117,7 +118,7 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
       <div className={s.main}>
         <Board
           store={store} editor={editor} rec={rec} playhead={playhead} shoots={false} onFire={() => {}} spotRef={spotRef}
-          cue={guide?.cue ?? null} message={message} hushed={notice !== null}
+          lively={isLively(level)} cue={guide?.cue ?? null} message={message} hushed={notice !== null}
           verdict={failed && <Failure level={level} result={failed} tick={mismatch} onGo={(t) => playhead.seek(t)} />}
           bar={editor.selection.length > 0 && <NodeBar editor={editor} dispatch={store.dispatch} onCopy={copy} />}
         />

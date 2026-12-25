@@ -66,7 +66,7 @@ export function SandboxScreen({ initial, onChange, onExit, onShare }: SandboxScr
       />
       <div className={s.main}>
         <Board
-          store={store} editor={editor} rec={run} playhead={playhead} shoots verdict={null} hushed={false} onFire={fire} spotRef={spotRef} cue={null}
+          store={store} editor={editor} rec={run} playhead={playhead} shoots verdict={null} hushed={false} onFire={fire} spotRef={spotRef} cue={null} lively={false}
           message={notice ? <p data-testid="notice">{notice.text}</p> : <p className={p.quiet}>{hint}</p>}
           bar={editor.selection.length > 0 && (
             <NodeBar editor={editor} dispatch={store.dispatch} onCopy={copy} onFire={fire} />

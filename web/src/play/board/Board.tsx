@@ -29,6 +29,8 @@ interface Props {
   onFire(id: number): void
   spotRef: RefObject<Spot>
   cue: Cue | null
+  /** 소리와 손맛을 넣는가 */
+  lively: boolean
   /** 판 위쪽 줄에 보일 말 */
   message: ReactNode
   /** 실패한 이유. 넓은 화면에서는 message 자리에, 좁은 화면에서는 판 아래에 보인다 */
