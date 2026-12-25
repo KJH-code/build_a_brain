@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { LEVELS, findLevel } from '../levels/index.ts'
+import { HOSTED } from '../hosted.ts'
 import './app.css'
 import { ErrorBoundary } from './ErrorBoundary.tsx'
 import { OwnLevel, SharedLevel } from './LevelRoute.tsx'
@@ -110,7 +111,7 @@ export function App() {
 function BrokenLink({ path, place }: { path: string; place: string }) {
   return (
     <Notice
-      title="공유 링크가 깨졌어요"
+      title={HOSTED ? '공유 코드가 깨졌어요' : '공유 링크가 깨졌어요'}
       actions={
         <>
           <a className="app-button" href={`#${path}`}>{place} 열기</a>
@@ -118,8 +119,8 @@ function BrokenLink({ path, place }: { path: string; place: string }) {
         </>
       }
     >
-      <p>링크에 담긴 회로를 읽을 수 없어요. 주소가 중간에 잘렸을 수 있어요.</p>
-      <p>보낸 사람에게 링크 전체를 다시 받으세요.</p>
+      <p>{HOSTED ? '코드에 담긴 회로를 읽을 수 없어요. 코드가' : '링크에 담긴 회로를 읽을 수 없어요. 주소가'} 중간에 잘렸을 수 있어요.</p>
+      <p>보낸 사람에게 {HOSTED ? '코드' : '링크'} 전체를 다시 받으세요.</p>
     </Notice>
   )
 }

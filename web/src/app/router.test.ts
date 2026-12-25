@@ -1,7 +1,7 @@
 import { describe, expect, it, test } from 'vitest'
 import { decodeCircuit } from '../core/codec.ts'
 import { LEVELS } from '../levels/index.ts'
-import { levelPath, nextPlace, parseHash, readPlace, shareUrl } from './router.ts'
+import { findShare, nextPlace, parseHash, readPlace, shareCode, shareUrl } from './router.ts'
 
 describe('주소 해석', () => {
   test.each([
@@ -16,6 +16,10 @@ describe('주소 해석', () => {
     ['#%2Flevel%2F2-3', { name: 'level', id: '2-3', code: null }],
     ['#/sandbox', { name: 'sandbox', code: null }],
     ['#/sandbox/s/r1...1', { name: 'sandbox', code: 'r1...1' }],
+    ['#map', { name: 'map' }],
+    ['#level-2-3', { name: 'level', id: '2-3', code: null }],
+    ['#sandbox', { name: 'sandbox', code: null }],
+    ['#level-', { name: 'unknown' }],
     ['#/level/', { name: 'unknown' }],
     ['#/level', { name: 'unknown' }],
     ['#/level/2-3/x', { name: 'unknown' }],
@@ -28,10 +32,28 @@ describe('주소 해석', () => {
 
 test('공유 주소는 하위 경로를 지키고 다시 열면 같은 회로다', () => {
   const circuit = LEVELS[0].reference
-  const url = shareUrl('https://school.example/some/path/?a=1#/level/1-1', levelPath('1-1'), circuit)
+  const url = shareUrl('https://school.example/some/path/?a=1#/level/1-1', '1-1', circuit)
   expect(url.startsWith('https://school.example/some/path/?a=1#/level/1-1/s/')).toBe(true)
   const route = parseHash(new URL(url).hash)
   expect(route.name === 'level' && decodeCircuit(route.code!)).toEqual(circuit)
+})
+
+describe('공유 코드', () => {
+  const circuit = LEVELS[0].reference
+  test.each([
+    ['레벨', '1-1', { name: 'level', id: '1-1' }],
+    ['자유 편집', null, { name: 'sandbox' }],
+  ])('붙여 넣으면 같은 회로가 열린다: %s', (_, id, place) => {
+    const code = shareCode(id, circuit)
+    for (const text of [code, `  이거 봐 ${code}\n좋지`, `"${code}"`, shareUrl('https://school.example/a/', id, circuit)]) {
+      const route = parseHash(`#${findShare(text)}`)
+      expect(route).toMatchObject(place)
+      expect('code' in route && decodeCircuit(route.code!)).toEqual(circuit)
+    }
+  })
+  test.each(['', 'reflex', 'https://school.example/#/level/1-1', 'r1.a.b'])('공유 코드가 아니다: "%s"', (text) => {
+    expect(findShare(text)).toBeNull()
+  })
 })
 
 describe('방문 기록', () => {

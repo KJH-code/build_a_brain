@@ -5,7 +5,7 @@ import { findLevel } from '../levels/index.ts'
 import { SAVE_KEY, SaveStore, type StorageLike } from './storage.ts'
 
 /** 저장소에 손대는 것만으로 예외가 나는 환경이 있다 */
-function openStorage(): StorageLike | null {
+export function openStorage(): StorageLike | null {
   try {
     return window.localStorage
   } catch {

@@ -1,3 +1,4 @@
+import { HOSTED } from '../hosted.ts'
 import { mapPath, nextPlace, readPlace, type Place } from './router.ts'
 
 /*
@@ -34,6 +35,7 @@ export function go(path: string) {
 }
 
 export function goToMap() {
-  if (here.map === null) go(mapPath)
+  // 아티팩트의 방문 기록에는 바깥 화면의 칸이 섞여 있어 되돌아가지 않는다
+  if (HOSTED || here.map === null) go(mapPath)
   else window.history.go(here.map - here.index)
 }

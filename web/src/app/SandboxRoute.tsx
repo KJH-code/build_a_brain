@@ -11,7 +11,7 @@ import { useShare } from './useShare.tsx'
 
 export function OwnSandbox() {
   const { round, circuit, show } = useSaved(null)
-  const [onShare, shareDialog] = useShare(sandboxPath)
+  const [onShare, shareDialog] = useShare(null)
   const onChange = useCallback((c: Circuit) => {
     show(c)
     store.saveSandbox(c)
@@ -26,7 +26,7 @@ export function OwnSandbox() {
 
 export function SharedSandbox({ circuit }: { circuit: Circuit }) {
   const current = useRef(circuit)
-  const [onShare, shareDialog] = useShare(sandboxPath)
+  const [onShare, shareDialog] = useShare(null)
   const onChange = useCallback((c: Circuit) => { current.current = c }, [])
   const take = () => {
     store.saveSandbox(current.current)
