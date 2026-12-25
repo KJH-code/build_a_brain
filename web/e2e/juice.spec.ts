@@ -113,8 +113,11 @@ test('누르기 전에는 소리 장치를 만들지 않고, 한 틱 앞으로�
   const quiet = (await seen(page)).tones
   await page.getByRole('button', { name: '한 틱 앞으로' }).click()
   await expect.poll(async () => (await seen(page)).tones).toBeGreaterThan(quiet)
-  const heard = (await seen(page)).tones
+  // 다음 틱에는 눈꺼풀이 감기는 소리가 난다
+  const fired = (await seen(page)).tones
   await page.getByRole('button', { name: '한 틱 앞으로' }).click()
+  await expect.poll(async () => (await seen(page)).tones).toBeGreaterThan(fired)
+  const heard = (await seen(page)).tones
   await page.getByRole('button', { name: '한 틱 뒤로' }).click()
   await expect(page.getByTestId('tick')).toHaveText('2')
   expect((await seen(page)).tones).toBe(heard)
