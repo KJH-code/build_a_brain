@@ -7,9 +7,9 @@ export const chapter1: LevelDef[] = [
     id: '1-1',
     chapter: 1,
     name: '첫 신호',
-    desc: '눈에 들어온 신호를 눈꺼풀까지 보내세요.',
+    desc: '먼지가 눈에 닿으면 눈꺼풀이 한 번 감기게 하세요.',
     hints: [
-      '신호는 선을 따라서만 움직여요. 눈에서 눈꺼풀까지 길이 이어져야 해요.',
+      '먼지가 닿으면 눈이 신호를 내요. 신호는 선을 따라서만 움직이니 눈에서 눈꺼풀까지 길이 이어져야 해요.',
       '빈 칸에 뉴런을 놓으세요. 눈에서 뉴런으로, 뉴런에서 눈꺼풀로 선을 이으면 돼요.',
     ],
     learned: '신호를 받은 뉴런은 발화해서 선을 따라 신호를 넘겨요. 부품을 잇는 이 선을 시냅스라고 하고, 감각에서 근육까지 이어진 길을 반사라고 해요.',
@@ -21,8 +21,8 @@ export const chapter1: LevelDef[] = [
     end: 16,
     earliest: {},
     cases: [
-      { inputs: { eye: [2] }, note: '눈에 신호가 오면 눈꺼풀도 한 번 받아요' },
-      { inputs: { eye: [] }, note: '신호가 없으면 눈꺼풀도 조용해요' },
+      { inputs: { eye: [2] }, note: '먼지가 날아와 속눈썹을 스쳐요' },
+      { inputs: { eye: [] }, note: '아무것도 날아오지 않아요' },
     ],
     palette: ['neuron', 'seed'],
   }, (b) => {
@@ -33,7 +33,7 @@ export const chapter1: LevelDef[] = [
     id: '1-2',
     chapter: 1,
     name: '전도 지연',
-    desc: '피부의 신호는 2틱에 들어와요. 손에는 8틱이나 그 뒤에 도착하게 하세요. 16틱까지만 지켜봐요.',
+    desc: '모기가 2틱에 팔에 앉아요. 8틱이나 그 뒤에 손이 한 번 내려치게 하세요. 16틱까지만 지켜봐요.',
     hints: [
       '신호가 선 하나를 건너는 데 1틱이 걸려요. 길이 길수록 늦게 도착해요.',
       '2틱에 떠나 8틱에 닿으려면 선을 6개 건너야 해요.',
@@ -47,7 +47,7 @@ export const chapter1: LevelDef[] = [
     settle: 0,
     end: 16,
     earliest: { hand: 8 },
-    cases: [{ inputs: { skin: [2] }, note: '손이 8틱보다 먼저 움직이면 안 돼요' }],
+    cases: [{ inputs: { skin: [2] }, note: '모기가 팔에 앉아 피를 빨려고 해요' }],
     palette: ['neuron', 'seed'],
   }, (b) => {
     b.chain('skin', 'hand', 5, 1, 1)
@@ -71,7 +71,7 @@ export const chapter1: LevelDef[] = [
     settle: 8,
     end: 24,
     earliest: {},
-    cases: [{ inputs: {}, note: '아무 신호가 없어도 심장은 계속 뛰어요' }],
+    cases: [{ inputs: {}, note: '바깥에서는 아무 신호도 오지 않아요' }],
     palette: ['neuron', 'seed'],
   }, (b) => {
     b.bias('pace', 1, 1)

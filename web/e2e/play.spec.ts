@@ -22,7 +22,7 @@ test('1-1: 안내를 따라 놓고 잇고 검증해 통과한다', async ({ page
   await dragCells(page, [0, 1], [2, 1])
   await expect(guide).toContainText('뉴런을 누른 채')
   await dragCells(page, [2, 1], [4, 1])
-  await expect(guide).toContainText('검증')
+  await expect(guide).toContainText('해보기')
   await verify(page)
   await expect(page.getByTestId('cleared')).toBeVisible()
   await expect(page.locator('[data-verdict="pass"]')).toHaveCount(2)

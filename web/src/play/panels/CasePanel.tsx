@@ -9,14 +9,17 @@ interface Props {
   level: LevelDef
   current: number
   result: GradeResult | null
+  title: string
+  /** 실패한 케이스에서 틱 이야기보다 먼저 할 말 */
+  why(index: number): string[]
   onPick(index: number): void
 }
 
-export function CasePanel({ level, current, result, onPick }: Props) {
+export function CasePanel({ level, current, result, title, why, onPick }: Props) {
   const wants = expected(level)
   return (
     <section className={s.block}>
-      <h2 className={s.heading}>시험할 경우</h2>
+      <h2 className={s.heading}>{title}</h2>
       <ol className={s.cases}>
         {level.cases.map((c, i) => {
           const graded = result?.cases[i]
@@ -31,7 +34,7 @@ export function CasePanel({ level, current, result, onPick }: Props) {
                 <span className={s.caseText}>
                   {c.note}
                   <small>{wantText(level, wants[i])}</small>
-                  {graded && !graded.ok && reasons(level, graded).map((line) => <small key={line} className={s.why}>{line}</small>)}
+                  {graded && !graded.ok && [...why(i), ...reasons(level, graded)].map((line) => <small key={line} className={s.why}>{line}</small>)}
                 </span>
                 {verdict && (
                   <span className={verdict === 'pass' ? s.pass : s.fail}>

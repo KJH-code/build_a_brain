@@ -1,0 +1,10 @@
+.line { fill: var(--ink); }
+.soft { fill: var(--ink-soft); }
+.face { fill: var(--plate); }
+.shade { fill: var(--paper-deep); }
+.hair { fill: none; stroke: var(--ink); stroke-width: 0.8; stroke-linecap: round; }
+.fine { fill: none; stroke: var(--ink-soft); stroke-width: 0.7; stroke-linecap: round; }
+.trace { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.rule { fill: none; stroke: var(--rule); stroke-width: 1; }
+.glass { fill: var(--plate); fill-opacity: 0.7; stroke: var(--ink); stroke-width: 0.8; }
+.tick { fill: var(--ink-soft); font: 11px var(--font-ui); text-anchor: middle; }

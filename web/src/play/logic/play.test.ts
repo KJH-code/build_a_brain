@@ -45,6 +45,30 @@ describe('재생 시계', () => {
     expect([p.tick, p.playing]).toEqual([-1, false])
   })
 
+  it('공연은 고른 속도를 바꾸지 않고, 더 빠른 쪽으로 간다. 사람이 만지면 공연이 아니다', () => {
+    const run = (speed: number) => {
+      const p = new Playhead({ first: -1, last: 99 })
+      p.setSpeed(speed)
+      p.perform(2)
+      for (let i = 0; i < 10; i++) p.frame(100)
+      expect([p.speed, p.pace, p.playing]).toEqual([speed, 2, true])
+      return p.tick
+    }
+    expect(run(1)).toBe(run(2))
+    expect(run(4)).toBeGreaterThan(run(2))
+    for (const touch of [(p: Playhead) => p.pause(), (p: Playhead) => p.seek(1), (p: Playhead) => p.step(1), (p: Playhead) => p.toggle()]) {
+      const p = new Playhead({ first: -1, last: 9 })
+      p.perform(2)
+      touch(p)
+      expect(p.pace).toBe(0)
+    }
+    // 끝까지 간 것은 사람이 만진 것이 아니다
+    const p = new Playhead({ first: -1, last: 3 })
+    p.perform(2)
+    for (let i = 0; i < 20; i++) p.frame(200)
+    expect([p.tick, p.playing, p.pace]).toEqual([3, false, 2])
+  })
+
   it('틱이 바뀔 때만 구독자에게 알린다', () => {
     const p = new Playhead({ first: -1, last: 9 })
     const heard = vi.fn()

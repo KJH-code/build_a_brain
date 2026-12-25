@@ -40,7 +40,7 @@ export function guideStep(c: Circuit, tool: Tool): GuideStep | null {
   if (!eye || !lid) return null
   const reached = spread(c, eye.id, 'on')
   if (reached.has(lid.id)) {
-    return { step: 4, text: '길이 이어졌어요. 검증을 눌러 확인하세요', cue: { kind: 'verify' } }
+    return { step: 4, text: '길이 이어졌어요. 해보기를 누르세요', cue: { kind: 'verify' } }
   }
   if (c.wires.some((w) => w.w === -1)) {
     return { step: 3, text: '파란 선은 신호를 막아요. 선을 눌러 검은 선으로 되돌리세요', cue: null }
