@@ -1,4 +1,4 @@
-import type { Circuit, LevelDef } from '../../core/types.ts'
+import type { Circuit, Expect, LevelDef } from '../../core/types.ts'
 import type { Recording } from '../logic/recording.ts'
 import { type Mark, device, marksOf } from '../logic/rows.ts'
 
@@ -12,6 +12,8 @@ export interface Acts {
   readonly end: number
   /** 출력 이름 -> 이보다 먼저 받으면 실패 */
   readonly earliest: Record<string, number>
+  /** 출력 이름 -> 관찰 창 안에서 받아야 하는 개수 */
+  readonly want: Record<string, number>
 }
 
 export interface Ending {
@@ -26,7 +28,7 @@ export interface Ending {
 
 type ActLevel = Pick<LevelDef, 'inputs' | 'outputs' | 'settle' | 'end' | 'earliest'>
 
-export function actsOf(level: ActLevel, circuit: Circuit, rec: Recording): Acts {
+export function actsOf(level: ActLevel, circuit: Circuit, rec: Recording, want: Record<string, Expect>): Acts {
   const marks = (kind: 'input' | 'output', name: string) => marksOf(rec, device(circuit, kind, name))
   return {
     inputs: Object.fromEntries(level.inputs.map(({ name }) => [name, marks('input', name).map((m) => m.t)])),
@@ -34,6 +36,7 @@ export function actsOf(level: ActLevel, circuit: Circuit, rec: Recording): Acts 
     settle: level.settle,
     end: level.end,
     earliest: level.earliest,
+    want: Object.fromEntries(level.outputs.map(({ name }) => [name, want[name].count])),
   }
 }
 

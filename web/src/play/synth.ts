@@ -3,6 +3,8 @@ export type SoundName =
   | 'place' | 'link' | 'erase'
   | 'fire'
   | 'blink' | 'slap' | 'beat'
+  // 2~5장의 몸: 고개 돌리기, 근육, 혀, 숨기, 뒷발, 쥐기, 놓기, 공 던지기, 떨어지는 공, 씨앗 하나, 빈 볼
+  | 'turn' | 'strain' | 'tongue' | 'hide' | 'kick' | 'grip' | 'release' | 'throw' | 'drop' | 'seed' | 'empty'
   | 'miss' | 'clear'
 
 /** 울리고 있는 소리 하나. stop 은 딱 소리 없이 빨리 줄인다 */
@@ -156,6 +158,18 @@ const RECIPES: Record<SoundName, (c: BaseAudioContext, out: AudioNode, at: numbe
     thump(at + 0.14, 0.32)
     return 0.34
   },
+  // 아직 제 음색이 없는 소리
+  turn: (c, out, at) => RECIPES.blink(c, out, at, 0),
+  strain: (c, out, at) => RECIPES.blink(c, out, at, 0),
+  tongue: (c, out, at) => RECIPES.blink(c, out, at, 0),
+  hide: (c, out, at) => RECIPES.blink(c, out, at, 0),
+  kick: (c, out, at) => RECIPES.slap(c, out, at, 0),
+  grip: (c, out, at) => RECIPES.slap(c, out, at, 0),
+  release: (c, out, at) => RECIPES.blink(c, out, at, 0),
+  throw: (c, out, at) => RECIPES.blink(c, out, at, 0),
+  drop: (c, out, at) => RECIPES.slap(c, out, at, 0),
+  seed: (c, out, at) => RECIPES.blink(c, out, at, 0),
+  empty: (c, out, at) => RECIPES.blink(c, out, at, 0),
   miss(c, out, at) {
     tone(c, out, { from: 220, to: 175, glide: 0.24, gain: 0.34, attack: 0.02, fade: 0.32, at })
     tone(c, out, { from: 440, to: 350, glide: 0.24, gain: 0.07, attack: 0.02, fade: 0.2, at })

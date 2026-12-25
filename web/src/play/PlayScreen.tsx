@@ -1,7 +1,7 @@
 import { type MouseEvent, useMemo, useRef, useState } from 'react'
 import { newBoard, score } from '../core/circuit.ts'
 import { expand } from '../core/expand.ts'
-import { grade, par } from '../core/grade.ts'
+import { expected, grade, par } from '../core/grade.ts'
 import { runTrace } from '../core/trace.ts'
 import type { CaseResult, Circuit, GradeResult, LevelDef } from '../core/types.ts'
 import { Board } from './board/Board.tsx'
@@ -48,7 +48,7 @@ const TWICE = 300
 
 /** 케이스마다 장면이 어떻게 흘러가고 끝나는지 */
 const playsOf = (level: LevelDef, story: Story, circuit: Circuit) => level.cases.map((_, i) => {
-  const acts = actsOf(level, circuit, record(level, circuit, i))
+  const acts = actsOf(level, circuit, record(level, circuit, i), expected(level)[i])
   return { acts, finish: story.ending(acts) }
 })
 
@@ -96,8 +96,8 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
   const judged = graded?.circuit === circuit ? graded.result : null
 
   // 1장은 채점 결과를 바로 내놓지 않는다. 몸이 움직이는 장면을 끝까지 보여준 뒤에 말한다
-  const story = isLively(level) ? storyOf(level.id) : null
-  const acts = useMemo(() => actsOf(level, circuit, rec), [level, circuit, rec])
+  const story = storyOf(level.id)
+  const acts = useMemo(() => actsOf(level, circuit, rec, expected(level)[index]), [level, circuit, rec, index])
   const plays = useMemo(() => story && playsOf(level, story, circuit), [level, story, circuit])
   const calm = useCalm()
   const stage = useRef<HTMLDivElement>(null)
@@ -183,7 +183,7 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
       />
       {story && (
         <div className={s.scene} ref={stage}>
-          <Scene levelId={level.id} story={story} acts={acts} playhead={playhead} calm={calm} />
+          <Scene story={story} acts={acts} playhead={playhead} calm={calm} />
         </div>
       )}
       <div className={s.main}>
