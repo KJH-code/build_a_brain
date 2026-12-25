@@ -28,6 +28,8 @@ export class Playhead {
   phase = STILL
   playing = false
   speed = 1
+  /** 지금 틱에 온 까닭. 재생으로 흘러왔거나, 한 틱 앞으로 왔거나, 건너뛰었다 */
+  cause: 'play' | 'step' | 'seek' = 'seek'
   private reel: Reel
   private readonly listeners = new Set<() => void>()
   private readonly painters = new Set<() => void>()
@@ -58,12 +60,14 @@ export class Playhead {
   /** 필름을 바꾼다. 커서는 그대로 두되 범위 안으로 맞춘다 */
   load(reel: Reel): void {
     this.reel = reel
+    this.cause = 'seek'
     this.tick = Math.min(reel.last, Math.max(reel.first, this.tick))
     this.emit()
   }
 
-  seek(t: number): void {
+  seek(t: number, cause: 'step' | 'seek' = 'seek'): void {
     this.playing = false
+    this.cause = cause
     this.phase = STILL
     this.tick = Math.min(this.reel.last, Math.max(this.reel.first, Math.round(t)))
     this.emit()
@@ -72,12 +76,13 @@ export class Playhead {
   /** 한 틱 앞이나 뒤로 */
   step(by: 1 | -1): void {
     if (by === 1 && this.tick === this.reel.last) this.reel.grow?.()
-    this.seek(this.tick + by)
+    this.seek(this.tick + by, by === 1 ? 'step' : 'seek')
   }
 
   play(): void {
     if (!this.reel.grow && this.tick >= this.reel.last) this.tick = this.reel.first
     this.playing = true
+    this.cause = 'seek'
     this.emit()
   }
 
@@ -109,6 +114,7 @@ export class Playhead {
     if (!this.playing) return
     const next = advance(this.phase, ms, this.speed)
     this.phase = next.phase
+    if (next.ticks > 0) this.cause = 'play'
     for (let i = 0; i < next.ticks; i++) {
       if (this.tick < this.reel.last) this.tick += 1
       else if (this.reel.grow) {

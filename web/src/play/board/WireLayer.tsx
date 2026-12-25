@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { type Ref, memo } from 'react'
 import type { Circuit, Weight } from '../../core/types.ts'
 import type { WireShape } from '../logic/wires.ts'
 import { wireKey } from '../logic/wires.ts'
@@ -15,9 +15,11 @@ export function WireEnd({ shape, weight }: { shape: Pick<WireShape, 'curve' | 'a
   )
 }
 
-export const WireLayer = memo(function WireLayer({ circuit, shapes }: { circuit: Circuit; shapes: readonly WireShape[] }) {
+export const WireLayer = memo(function WireLayer({ circuit, shapes, layer }: {
+  circuit: Circuit; shapes: readonly WireShape[]; layer: Ref<SVGGElement>
+}) {
   return (
-    <g>
+    <g ref={layer}>
       {circuit.wires.map((w, i) => (
         <g
           key={wireKey(w)}
