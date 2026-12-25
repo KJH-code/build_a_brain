@@ -380,7 +380,7 @@ test('실패하면 예시와 처음 달라지는 틱에 세우고 표시한다',
   const mark = page.getByTestId('mismatch')
   await expect(page.locator('[data-case-index="1"]')).toHaveAttribute('data-verdict', 'fail')
   await expect(page.locator('[data-case-index="1"]')).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByTestId('reason')).toContainText('두 번째 접시를 다 채우지 못하고 멈췄어요')
+  await expect(page.getByTestId('reason')).toContainText('두 번째 접시를 다 채우지 못했어요')
   // 장면은 더 기다려 본 나쁜 결말에서 멈추고, 표시는 예시와 처음 달라지는 틱에 있다
   await expect(tick).toHaveText('165')
   await expect(page.getByRole('button', { name: '재생' })).toBeVisible()
