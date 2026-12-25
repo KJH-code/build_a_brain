@@ -68,6 +68,8 @@ async function solveFirst(game: FrameLocator) {
   await game.getByRole('button', { name: '내 회로로 가져오기' }).click()
   await expect(game.getByRole('button', { name: '내 회로로 가져오기' })).toHaveCount(0)
   await game.getByRole('button', { name: '해보기', exact: true }).click()
+  // 곧바로 이어 누른 것은 두 번 누르기로 본다
+  await new Promise((done) => { setTimeout(done, 550) })
   await game.getByRole('button', { name: '건너뛰기', exact: true }).click()
   await expect(game.getByText('통과', { exact: false }).first()).toBeVisible()
 }

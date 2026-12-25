@@ -15,6 +15,8 @@ const scene = (page: Page) => page.getByTestId('scene')
 const cleared = (page: Page) => page.getByTestId('cleared')
 const reason = (page: Page) => page.getByTestId('reason')
 const tick = (page: Page) => page.getByTestId('tick')
+/** 두 번 누르기로 묶이지 않을 만큼 기다린다 */
+const apart = (page: Page) => page.waitForTimeout(550)
 const stopped = (page: Page) => expect(page.getByRole('button', { name: '재생' })).toBeVisible()
 
 /** 뉴런 없이 바로 이은 1-1. 통과하는 회로다 */
@@ -45,9 +47,11 @@ test('해보기를 누르면 케이스를 차례로 보여준 뒤에 결과가 �
 test('건너뛰면 바로 결과다. 다시 눌러 다시 볼 수 있다', async ({ page }) => {
   await openSolved(page)
   await button(page).click()
+  await apart(page)
   await button(page).click()
   await expect(cleared(page)).toBeVisible()
   await stopped(page)
+  await apart(page)
   await cleared(page).getByRole('button', { name: '닫기' }).click()
   await button(page).click()
   await expect(cleared(page)).toHaveCount(0)
@@ -73,11 +77,32 @@ test('두 번 누르기로는 건너뛰지 않는다', async ({ page }) => {
 test('건너뛰기를 두 번 눌러도 결과가 남는다. 다시 시작하지 않는다', async ({ page }) => {
   await openSolved(page)
   await button(page).click()
-  await page.waitForTimeout(600)
+  await apart(page)
   await button(page).dblclick()
   await expect(cleared(page)).toBeVisible()
   await expect(button(page)).toHaveText('해보기')
   await stopped(page)
+})
+
+test('실패한 공연을 두 번 눌러 건너뛰어도, 밀려온 다른 버튼이 눌리지 않는다', async ({ page }) => {
+  await openLevel(page, '1-1')
+  await button(page).click()
+  await apart(page)
+  const { x, y, width, height } = (await button(page).boundingBox())!
+  // 늘 첫 번째 누름이라고 알리는 화면처럼 같은 자리를 따로따로 누른다
+  for (let i = 0; i < 4; i++) {
+    if (isTouch()) await page.touchscreen.tap(x + width / 2, y + height / 2)
+    else await page.mouse.click(x + width / 2, y + height / 2)
+    await page.waitForTimeout(80)
+  }
+  await expect(reason(page)).toBeVisible()
+  await expect(tick(page)).toHaveText('16')
+  await stopped(page)
+  await expect(page.locator('[data-tool="neuron"]')).toHaveAttribute('aria-pressed', 'true')
+  // 잠시 뒤에는 다시 볼 수 있다
+  await apart(page)
+  await button(page).click()
+  await expect(button(page)).toHaveText('건너뛰기')
 })
 
 test('쉬지 않고 이어 눌러도 건너뛰어지고 결과가 남는다', async ({ page }) => {
@@ -100,6 +125,7 @@ test('엔터를 누르고 있어도 한 번만 시작한다', async ({ page }) =
   for (let i = 0; i < 4; i++) await page.keyboard.down('Enter')
   await expect(button(page)).toHaveText('건너뛰기')
   await page.keyboard.up('Enter')
+  await apart(page)
   await page.keyboard.press('Enter')
   await expect(cleared(page)).toBeVisible()
 })
@@ -113,6 +139,7 @@ test('공연 중에는 속도 칸이 지금 속도를 보이고, 바꾸면 그�
   await speed.selectOption('1')
   await expect(speed).toHaveValue('1')
   await expect(button(page)).toHaveText('건너뛰기')
+  await apart(page)
   await button(page).click()
   await expect(speed).toHaveValue('1')
 })
@@ -180,6 +207,7 @@ test('실패하면 나쁜 결말에서 멈추고, 버튼은 예시와 달라지�
   await stopped(page)
   await expect(scene(page)).toHaveAttribute('aria-label', /눈물이 맺혔어요/)
   await expect(page.locator('[data-case-index="0"]')).toHaveAttribute('data-verdict', 'fail')
+  await apart(page)
   await page.getByRole('button', { name: '4틱으로 가기' }).click()
   await expect(tick(page)).toHaveText('4')
 })

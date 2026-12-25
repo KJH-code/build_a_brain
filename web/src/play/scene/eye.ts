@@ -46,8 +46,10 @@ function drift(time: number, came: number, end: number, lands: boolean): [number
   const near = clamp((time - came) / (end - 1 - came))
   const loose = smooth((time - came) / 2) * lerp(20, 8, near)
   const turn = (time - came) * 1.15
-  const x = lerp(224, 186, near) - loose * Math.sin(turn)
-  const y = lerp(38, 72, near) + loose * 0.7 * (1 - Math.cos(turn))
+  // 튕겨 나갈 먼지는 눈동자까지 다가가지 않는다
+  const [toX, toY] = lands ? [186, 72] : [226, 46]
+  const x = lerp(224, toX, near) - loose * Math.sin(turn)
+  const y = lerp(38, toY, near) + loose * 0.7 * (1 - Math.cos(turn))
   // 끝까지 감기지 않으면 눈으로 뛰어든다
   const dive = lands ? clamp(time - end + 1) ** 2 : 0
   return [lerp(x, 196, dive), lerp(y, 92, dive)]

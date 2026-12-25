@@ -190,11 +190,18 @@ describe('먼지가 눈에 붙는 결말', () => {
     expect(eye.pose(acts, tick).tear).toBe(1)
   })
 
-  it('마지막 틱에라도 감으면 먼지가 눈동자에 닿지 않는다', () => {
+  it('언제 감든 통과하는 회로면 먼지가 눈동자에 닿지 않는다', () => {
     const { level } = SCENES[0]
-    const acts: Acts = { inputs: { eye: [2] }, outputs: { lid: [{ t: 16, n: 1 }] }, settle: level.settle, end: level.end, earliest: level.earliest }
-    expect(eye.ending(acts).ok).toBe(true)
-    for (let t = 15; t < 16.3; t += 0.05) expect(eye.pose(acts, t).dustY).toBeLessThan(85)
+    for (let hit = 3; hit <= level.end; hit++) {
+      const acts: Acts = { inputs: { eye: [2] }, outputs: { lid: [{ t: hit, n: 1 }] }, settle: level.settle, end: level.end, earliest: level.earliest }
+      expect(eye.ending(acts).ok).toBe(true)
+      for (let t = -1; t <= level.end + 0.5; t += 0.05) {
+        const { dust, dustX, dustY, lookX, lookY } = eye.pose(acts, t)
+        const gap = Math.hypot(dustX - eye.GAZE[0] - lookX, dustY - eye.GAZE[1] - lookY)
+        // 홍채의 반지름 34 와 큰 티끌의 반지름 7
+        if (dust > 0) expect(gap, `${hit}틱에 감을 때 ${t.toFixed(2)}`).toBeGreaterThan(41)
+      }
+    }
   })
 })
 

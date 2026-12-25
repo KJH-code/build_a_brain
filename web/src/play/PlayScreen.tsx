@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { type MouseEvent, useMemo, useRef, useState } from 'react'
 import { newBoard, score } from '../core/circuit.ts'
 import { expand } from '../core/expand.ts'
 import { grade, par } from '../core/grade.ts'
@@ -41,8 +41,10 @@ function record(level: LevelDef, circuit: Circuit, index: number): Recording {
 }
 
 const NO_WORDS: string[] = []
-/** 해보기를 누른 뒤 이 안에 이어서 누른 것은 두 번 누르기로 본다 (ms) */
-const DOUBLE = 350
+/** 이 안에 이어서 누른 것은 두 번 누르기로 본다 (ms) */
+const DOUBLE = 500
+/** 이보다 빨리 이어진 누름은 브라우저가 몇 번째라고 하든 두 번 누르기다. 늘 첫 번째라고 알리는 터치 화면이 있을 수 있다 */
+const TWICE = 300
 
 /** 케이스마다 장면이 어떻게 흘러가고 끝나는지 */
 const playsOf = (level: LevelDef, story: Story, circuit: Circuit) => level.cases.map((_, i) => {
@@ -100,8 +102,15 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
   const calm = useCalm()
   const stage = useRef<HTMLDivElement>(null)
   const started = useRef(0)
+  const button = useRef<HTMLButtonElement>(null)
+  /** 공연이 끝난 때와, 그때 버튼이 있던 자리 */
+  const ended = useRef<{ at: number; spot: DOMRect } | null>(null)
+  const markEnd = () => { ended.current = { at: performance.now(), spot: button.current!.getBoundingClientRect() } }
   const { showing, start, skip } = usePerformance({
-    playhead, store, onCase: setIndex, onFinish: () => { if (judged?.ok) playSound('clear') },
+    playhead, store, onCase: setIndex, onFinish: () => {
+      markEnd()
+      if (judged?.ok) playSound('clear')
+    },
   })
   const result = showing ? null : judged
   const why = (i: number) => (plays && !plays[i].finish.ok ? [plays[i].finish.text] : NO_WORDS)
@@ -145,6 +154,18 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
     start({ circuit: now, stops: shown.map(({ acts, finish }) => curtain(acts, finish)) })
   }
 
+  /** 결과가 뜨면 버튼이 밀리고 이름도 바뀐다. 건너뛰려고 이어 누른 것이 그 자리에 온 다른 것을 누르지 않게 한다 */
+  const dropLate = (e: MouseEvent) => {
+    const end = ended.current
+    if (!end || e.timeStamp - end.at > DOUBLE) return
+    const { left, right, top, bottom } = end.spot
+    const there = e.clientX >= left && e.clientX <= right && e.clientY >= top && e.clientY <= bottom
+    if (!there && !button.current?.contains(e.target as Node)) return
+    end.at = e.timeStamp
+    e.preventDefault()
+    e.stopPropagation()
+  }
+
   const failed = result && !result.cases[index].ok ? result.cases[index] : null
   const mismatch = useMemo(() => result && firstMismatch(level, result.cases[index], rows), [level, result, index, rows])
   const guide = level.id === '1-1' && !result?.ok ? guideStep(circuit, editor.tool) : null
@@ -155,7 +176,7 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
   const calling = guide?.cue?.kind === 'verify' && !failed && !showing
 
   return (
-    <main className={story ? s.staged : s.play}>
+    <main className={story ? s.staged : s.play} onClickCapture={dropLate}>
       <TopBar
         code={level.id} name={level.name} task={level.desc} score={score(circuit)} par={par(level)}
         onExit={onExit} onShare={() => share(onShare)}
@@ -181,7 +202,7 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
           onReset={() => store.dispatch({ type: 'reset', circuit: newBoard(level) })}
         >
           <button
-            className={`${calling ? p.verifyCalling : p.verify} ${story ? p.renamed : ''}`} data-testid="verify"
+            className={`${calling ? p.verifyCalling : p.verify} ${story ? p.renamed : ''}`} data-testid="verify" ref={button}
             // 눌러 둔 엔터로 시작과 건너뛰기를 되풀이하지 않는다
             onKeyDown={(e) => { if (story && e.repeat && e.key === 'Enter') e.preventDefault() }}
             onClick={(e) => {
@@ -192,7 +213,10 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
                 started.current = e.timeStamp
                 perform(story)
               // 두 번 누르기의 둘째 누름으로 건너뛰지 않는다
-              } else if (e.detail < 2 || e.timeStamp - started.current > DOUBLE) skip()
+              } else if (e.timeStamp - started.current > (e.detail > 1 ? DOUBLE : TWICE)) {
+                markEnd()
+                skip()
+              }
             }}
           >
             {!story ? '검증' : showing ? '건너뛰기' : '해보기'}
