@@ -8,7 +8,12 @@ const SKIN: Point[] = curve([[0, 0], [-15, -12], [-25, -32], [-20, -52], [0, -61
 const RIGHT: Point[] = curve([[1, -1], [15, -12], [25, -32], [20, -52], [6, -60]])
 const RIGHT_IN: Point[] = curve([[0, -7], [8, -16], [15, -32], [12, -47], [3, -55]])
 const BODY: Point[] = curve([[-17, 0], [-26, 20], [-29, 42], [-18, 53], [0, 55], [18, 53], [28, 42], [25, 20], [16, 0]])
-const VANE: Point[] = curve([[0, 1], [6, -6], [20, -10], [36, -10], [50, -4], [38, 3], [30, 4], [26, 1], [22, 5], [10, 6], [0, 1]], 5)
+// 깃대가 길게 휘고, 깃은 사선으로 갈라지며, 밑에는 솜털이 있다
+const QUILL: Point[] = curve([[-22, 9], [-4, 3], [18, -3], [40, -13], [54, -24]])
+const VANE: Point[] = curve([[2, 1], [2, -8], [14, -17], [32, -26], [54, -24]]).concat(
+  [[52, -15], [46, -14], [47, -8], [39, -7], [38, -1], [28, 0], [26, 6], [14, 6], [2, 1]],
+)
+const DOWN = 'M1 1q-5 -6 -3 -10M-3 3q-7 -3 -8 -8M1 2q1 5 -2 9M-4 4q-2 5 -6 6'
 
 export function BalloonArt() {
   return (
@@ -57,8 +62,10 @@ export function BalloonArt() {
       <path data-part="tickle" className={s.hair} style={{ strokeWidth: 1.6 }} />
       <g data-part="feather">
         <path className={s.face} d={area(VANE)} />
-        <path className={s.line} d={stroke(VANE, 1.6, 'even')} />
-        <path className={s.hair} d="M-14 6Q12 -3 46 -5M5 0l2 -4M10 -1l3 -5M15 -2l4 -6M20 -3l4 -6M25 -3l5 -6M30 -4l5 -5M35 -4l5 -4M8 0l5 4M14 -1l5 4M28 -3l5 5M34 -4l5 4" />
+        <path className={s.hair} style={{ strokeWidth: 1.6, strokeLinejoin: 'round' }} d={area(VANE)} />
+        <path className={s.hair} style={{ strokeWidth: 1.2 }} d={DOWN} />
+        <path className={s.fine} d="M10 0l-2 -11M18 -3l0 -14M26 -7l3 -14M34 -10l5 -13M42 -15l6 -9M14 -2l8 7M22 -5l9 4M30 -8l10 1M38 -12l9 -1" />
+        <path className={s.line} d={stroke(QUILL, 2.4, 'fade')} />
       </g>
     </>
   )

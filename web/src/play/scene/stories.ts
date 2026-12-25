@@ -1,6 +1,5 @@
 import type { ComponentType } from 'react'
 import type { Cue } from '../logic/tempo.ts'
-import type { SoundName } from '../sound.ts'
 import type { Acts, Ending } from './acts.ts'
 import { chapter1 } from './chapter1.ts'
 import { chapter2 } from './chapter2/index.ts'
@@ -9,11 +8,12 @@ import { grip } from './grip/index.ts'
 import { hamster } from './hamster/index.ts'
 import { juggle } from './juggle/index.ts'
 import type { Rig } from './rig.ts'
+import type { Noise } from './sounds.ts'
 
 /** 레벨 하나의 장면. pose 의 값은 모두 수다 */
 export interface Story {
-  /** 출력의 이름 -> 그 출력이 신호를 받을 때 몸이 내는 소리 */
-  sounds: Partial<Record<string, SoundName>>
+  /** 몸이 내는 소리들. 실패하는 소리는 ending 의 fall 에 따로 난다 */
+  sounds(acts: Acts): Noise[]
   /** 모두 통과했을 때의 제목 */
   done: string
   pose(acts: Acts, time: number): object

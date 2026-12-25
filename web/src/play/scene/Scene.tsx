@@ -22,6 +22,7 @@ export const Scene = memo(function Scene({ story, acts, playhead, calm }: Props)
     const root = svg.current!
     const rig = new Rig(root)
     const end = story.ending(acts)
+    const noises = story.sounds(acts)
     let seen = NaN
     const paint = () => {
       const { tick, cause } = playhead
@@ -30,9 +31,7 @@ export const Scene = memo(function Scene({ story, acts, playhead, calm }: Props)
         // 재생이나 한 틱 앞으로 들어선 틱에서만 소리를 낸다
         if (cause !== 'seek' && tick > seen) {
           const entered = (t: number) => t > seen && t <= tick
-          for (const [output, sound] of Object.entries(story.sounds)) {
-            if (sound && acts.outputs[output].some(({ t }) => entered(t))) playSound(sound)
-          }
+          for (const name of new Set(noises.filter(({ t }) => entered(t)).map((n) => n.name))) playSound(name)
           if (!end.ok && entered(end.fall ?? end.tick)) playSound('miss')
         }
         seen = tick

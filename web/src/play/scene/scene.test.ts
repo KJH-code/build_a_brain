@@ -61,10 +61,10 @@ describe('먼지가 눈에 붙는 결말', () => {
 
 describe('결말의 문장과 틱', () => {
   const acts = (id: string, marks: [number, number][], dust = true): Acts => {
-    const { level, story } = SCENES.find((x) => x.id === id)!
+    const { level } = SCENES.find((x) => x.id === id)!
     return {
       inputs: id === '1-1' ? { eye: dust ? [2] : [] } : id === '1-2' ? { skin: [2] } : {},
-      outputs: { [Object.keys(story.sounds)[0]]: marks.map(([t, n]) => ({ t, n })) },
+      outputs: { [level.outputs[0].name]: marks.map(([t, n]) => ({ t, n })) },
       settle: level.settle, end: level.end, earliest: level.earliest, want: {},
     }
   }

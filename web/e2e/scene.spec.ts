@@ -1,6 +1,6 @@
 import { type Page, expect, test } from '@playwright/test'
 import {
-  collectErrors, expectNoSideways, isTouch, openLevel, pickTool, scrub, tapCell, tapWire, verify, wireNodes,
+  collectErrors, expectNoSideways, isTouch, openLevel, openSandbox, pickTool, scrub, tapCell, tapWire, verify, wireNodes,
 } from './helpers.ts'
 
 let errors: string[] = []
@@ -276,10 +276,8 @@ for (const id of ['1-1', '1-2', '1-3']) {
   })
 }
 
-test('다른 장에는 장면이 없고 검증이 바로 결과를 낸다', async ({ page }) => {
-  await openLevel(page, '2-1')
+test('자유 편집에는 장면이 없다', async ({ page }) => {
+  await openSandbox(page)
+  await expect(page.getByTestId('board')).toBeVisible()
   await expect(scene(page)).toHaveCount(0)
-  await expect(button(page)).toHaveText('검증')
-  await button(page).click()
-  await expect(reason(page)).toBeVisible()
 })
