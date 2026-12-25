@@ -35,7 +35,7 @@ export function SharedSandbox({ circuit }: { circuit: Circuit }) {
   }
   return (
     <SharedFrame replacesMine={() => hasWork(openCircuit(null, store.sandbox()))} onTake={take}>
-      <SandboxScreen initial={circuit} onChange={onChange} onExit={goToMap} onShare={onShare} />
+      <SandboxScreen visiting initial={circuit} onChange={onChange} onExit={goToMap} onShare={onShare} />
       {shareDialog}
     </SharedFrame>
   )

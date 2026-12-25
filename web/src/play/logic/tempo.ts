@@ -17,7 +17,7 @@ export interface Cue {
 const READ = 2
 const TOP = SPEEDS[SPEEDS.length - 1]
 /** 이 안에 끝나는 공연은 내내 읽히는 빠르기로 간다 (초) */
-const SHORT = 8
+const SHORT = 10
 /** 공연 전체가 넘지 않을 길이 (초) */
 const LONG = 11
 /** 아무리 서둘러도 케이스 하나는 이만큼 보여준다 (초) */

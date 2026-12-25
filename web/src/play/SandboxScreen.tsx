@@ -29,7 +29,7 @@ function LiveTimeline({ circuit, run, playhead }: { circuit: Circuit; run: LiveR
   return <Timeline rows={rows} first={run.first} last={run.last} settle={null} playhead={playhead} />
 }
 
-export function SandboxScreen({ initial, onChange, onExit, onShare }: SandboxScreenProps) {
+export function SandboxScreen({ initial, onChange, onExit, onShare, visiting }: SandboxScreenProps) {
   const bench = useWorkbench(CONFIG, () => initial ?? emptyCircuit(), onChange)
   const { store, editor, spotRef, copy, paste, share, canPaste } = bench
   const { circuit, notice, moving, tool } = editor
@@ -63,7 +63,7 @@ export function SandboxScreen({ initial, onChange, onExit, onShare }: SandboxScr
       <div className={s.first}>
         <TopBar
           code="" name="자유 편집" task="부품을 마음대로 놓고 입력을 직접 쏠 수 있어요." score={score(circuit)} par={null}
-          onExit={onExit} onShare={() => share(onShare)}
+          onExit={onExit} onShare={() => share(onShare)} visiting={visiting}
         />
         <div className={s.main}>
           <Board

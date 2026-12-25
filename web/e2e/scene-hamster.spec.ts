@@ -62,3 +62,16 @@ test('공연하지 않고 틱을 옮겨도 볼에 담은 씨앗과 접시가 맞
   await expect(page.getByTestId('tick')).toHaveText('2')
   expect([await count('cheekseeds'), await count('seeds')]).toEqual([1, 0])
 })
+
+test('낮은 노트북 화면에서도 통과하면 다음 레벨 버튼이 보인다', async ({ page }) => {
+  test.skip(test.info().project.name !== 'desktop', '넓은 화면')
+  for (const [width, height] of [[1366, 650], [1024, 768]]) {
+    await page.setViewportSize({ width, height })
+    for (const id of ['2-2', '4-6', '5-4']) {
+      await page.goto('about:blank')
+      await page.goto(`/#/level/${id}/s/${encodeCircuit(findLevel(id)!.reference)}`)
+      await verify(page)
+      await expect(page.getByRole('button', { name: '다음 레벨' })).toBeInViewport({ ratio: 0.99 })
+    }
+  }
+})

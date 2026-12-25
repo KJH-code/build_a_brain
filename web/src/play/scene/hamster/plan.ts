@@ -133,8 +133,8 @@ function build(kind: Kind, acts: Acts): Plan {
     return { t, slot }
   })
 
-  // 남긴 수만큼만 새가 먹었다. 빼지 않고 다 놓았으면 새는 굶는다
-  const eaten = kind.play === 'minus' && gos.length > 0 ? Math.max(0, Math.min(a, b, a - sum)) : 0
+  // 남긴 수만큼만 새가 먹었다. 빼지 않고 다 놓았거나, 놓아야 하는데 하나도 놓지 않았으면 새는 굶는다
+  const eaten = kind.play === 'minus' && gos.length > 0 && (sum > 0 || want === 0) ? Math.max(0, Math.min(a, b, a - sum)) : 0
   const after = spits.find(({ t }) => t > gos[0])
   const pace = after ? Math.min(5, Math.max(0.5, (after.t - gos[0] - 1) / Math.max(1, eaten))) : 0.55
   const feeds = Array.from({ length: eaten }, (_, i) => gos[0] + 0.5 + i * pace)

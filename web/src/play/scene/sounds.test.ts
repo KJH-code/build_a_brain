@@ -39,3 +39,10 @@ it('소리는 모두 필름 안의 정수 틱에 난다', () => {
     })
   }
 })
+
+it('팔을 계속 펴고 있어도 힘주는 소리는 매 틱 나지 않는다', () => {
+  const level = findLevel('2-2')!
+  level.cases.forEach((_, i) => {
+    expect(storyOf('2-2').sounds(play(level, level.reference, i)).length).toBeLessThanOrEqual(6)
+  })
+})

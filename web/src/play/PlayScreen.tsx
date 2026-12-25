@@ -14,6 +14,7 @@ import { levelRows } from './logic/rows.ts'
 import { firstMismatch, mismatchText, reasons } from './logic/verdict.ts'
 import { CasePanel, Hints } from './panels/CasePanel.tsx'
 import { Cleared } from './panels/Cleared.tsx'
+import { Icon } from './panels/Icon.tsx'
 import { NodeBar } from './panels/NodeBar.tsx'
 import { Timeline } from './panels/Timeline.tsx'
 import { ToolBar } from './panels/ToolBar.tsx'
@@ -21,7 +22,7 @@ import { TopBar } from './panels/TopBar.tsx'
 import { Transport } from './panels/Transport.tsx'
 import p from './panels/panels.module.css'
 import type { PlayScreenProps } from './props.ts'
-import { actsOf } from './scene/acts.ts'
+import { type Acts, type Ending, actsOf } from './scene/acts.ts'
 import { Scene } from './scene/Scene.tsx'
 import { type Story, bowOf, cueOf, storyOf } from './scene/stories.ts'
 import s from './screen.module.css'
@@ -45,8 +46,10 @@ const DOUBLE = 500
 /** 이보다 빨리 이어진 누름은 브라우저가 몇 번째라고 하든 두 번 누르기다. 늘 첫 번째라고 알리는 터치 화면이 있을 수 있다 */
 const TWICE = 300
 
+interface Play { acts: Acts; finish: Ending }
+
 /** 케이스마다 장면이 어떻게 흘러가고 끝나는지 */
-const playsOf = (level: LevelDef, story: Story, circuit: Circuit) => level.cases.map((_, i) => {
+const playsOf = (level: LevelDef, story: Story, circuit: Circuit): Play[] => level.cases.map((_, i) => {
   const acts = actsOf(level, circuit, record(level, circuit, i), expected(level)[i])
   return { acts, finish: story.ending(acts) }
 })
@@ -63,20 +66,27 @@ function Guide({ guide }: { guide: GuideStep }) {
   return <p data-testid="guide"><span className={p.step}>{guide.step}/{GUIDE_STEPS}</span>{guide.text}</p>
 }
 
-/** 실패한 이유와, 예시와 처음 달라지는 틱으로 가는 버튼. 장면이 있으면 몸에 벌어진 일을 앞세우고 틱은 버튼에만 적는다 */
-function Failure({ level, result, why, tick, onGo }: {
-  level: LevelDef; result: CaseResult; why: string[]; tick: number | null; onGo(tick: number): void
+/**
+ * 실패한 이유와, 예시와 처음 달라지는 틱으로 가는 버튼. 몸에 벌어진 일을 앞세우고 틱은 버튼에만 적는다.
+ * 폰에서는 판을 덮지 않게 두 줄만 보인다. 글을 누르면 다 펴지고, 닫을 수도 있다.
+ */
+function Failure({ level, result, why, next, tick, onGo, onClose }: {
+  level: LevelDef; result: CaseResult; why: string[]; next: string | null; tick: number | null; onGo(tick: number): void; onClose(): void
 }) {
+  const [open, setOpen] = useState(false)
   const where = tick === null || why.length > 0 ? [] : [mismatchText(level, result, tick)]
   return (
     <>
-      <p className={p.reason} data-testid="reason"><b>{why.length > 0 ? `${why.join('. ')}.` : '실패'}</b> {[...reasons(level, result), ...where].join('. ')}</p>
-      {tick !== null && <button className={p.goTick} onClick={() => onGo(tick)}>{tick}틱으로 가기</button>}
+      <p className={open ? p.reason : p.reasonShut} data-testid="reason" onClick={() => setOpen(!open)}>
+        <b>{why.length > 0 ? `${why.join('. ')}.` : '실패'}</b> {[...(next ? [next] : []), ...reasons(level, result), ...where].join('. ')}
+      </p>
+      {tick !== null && <button className={p.goTick} aria-label={`${tick}틱으로 가기`} onClick={() => onGo(tick)}>{tick}틱<span>으로 가기</span></button>}
+      <button className={p.reasonClose} aria-label="이유 닫기" onClick={onClose}><Icon name="close" /></button>
     </>
   )
 }
 
-export function PlayScreen({ level, initial, best, onChange, onClear, onExit, onNext, onShare }: PlayScreenProps) {
+export function PlayScreen({ level, initial, best, onChange, onClear, onExit, onNext, onShare, visiting }: PlayScreenProps) {
   const bench = useWorkbench(configOf(level), () => initial ?? newBoard(level), onChange)
   const { store, editor, spotRef, copy, paste, share, canPaste } = bench
   const { circuit, notice } = editor
@@ -90,15 +100,16 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
   useShortcuts(bench, playhead)
 
   // 판정은 그때의 회로에만 붙는다. 회로를 고치면 저절로 사라진다
-  const [graded, setGraded] = useState<{ circuit: Circuit; result: GradeResult } | null>(null)
+  const [graded, setGraded] = useState<{ circuit: Circuit; result: GradeResult; plays: Play[] } | null>(null)
   const [closed, setClosed] = useState(false)
-  const judged = graded?.circuit === circuit ? graded.result : null
+  /** 이유를 닫아 둔 케이스 */
+  const [hidden, setHidden] = useState<CaseResult | null>(null)
+  const current = graded?.circuit === circuit ? graded : null
+  const judged = current?.result ?? null
 
   // 채점 결과를 바로 내놓지 않는다. 몸이 움직이는 장면을 끝까지 보여준 뒤에 말한다
   const story = storyOf(level.id)
   const acts = useMemo(() => actsOf(level, circuit, rec, expected(level)[index]), [level, circuit, rec, index])
-  // 긴 레벨에서는 무거워서, 회로를 고칠 때마다가 아니라 판정이 있을 때만 셈한다
-  const plays = useMemo(() => judged && playsOf(level, story, circuit), [judged, level, story, circuit])
   const calm = useCalm()
   const stage = useRef<HTMLDivElement>(null)
   const started = useRef(0)
@@ -113,11 +124,12 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
     },
   })
   const result = showing ? null : judged
-  const why = (i: number) => (plays && !plays[i].finish.ok ? [plays[i].finish.text] : NO_WORDS)
+  const why = (i: number) => (current && !current.plays[i].finish.ok ? [current.plays[i].finish.text] : NO_WORDS)
 
   /** 케이스를 고른다. 실패한 케이스면 예시와 처음 달라지는 틱에 세우고, 아니면 처음부터 재생한다 */
   const openCase = (i: number, next: GradeResult | null) => {
     setIndex(i)
+    setHidden(null)
     const now = store.get().circuit
     const off = next && !next.cases[i].ok
       ? firstMismatch(level, next.cases[i], levelRows(level, now, record(level, now, i), record(level, level.reference, i)))
@@ -128,15 +140,18 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
 
   const perform = () => {
     setClosed(false)
+    setHidden(null)
     const now = store.get().circuit
-    const next = graded?.circuit === now ? graded.result : grade(level, now)
-    if (next !== graded?.result) {
-      setGraded({ circuit: now, result: next })
+    // 긴 레벨에서는 무거워서 판정할 때 한 번만 셈해 둔다
+    const fresh = graded?.circuit === now ? graded : { circuit: now, result: grade(level, now), plays: playsOf(level, story, now) }
+    const next = fresh.result
+    if (fresh !== graded) {
+      setGraded(fresh)
       // 공연을 보다가 떠나도 기록은 남는다
       if (next.ok) onClear(next.score, now)
     }
     const fall = next.cases.findIndex((c) => !c.ok)
-    const shown = playsOf(level, story, now).slice(0, fall < 0 ? undefined : fall + 1)
+    const shown = fresh.plays.slice(0, fall < 0 ? undefined : fall + 1)
     stage.current?.scrollIntoView({ block: 'nearest' })
     start({
       circuit: now,
@@ -171,7 +186,7 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
       <div className={s.first}>
         <TopBar
           code={level.id} name={level.name} task={level.desc} score={score(circuit)} par={par(level)}
-          onExit={onExit} onShare={() => share(onShare)}
+          onExit={onExit} onShare={() => share(onShare)} visiting={visiting}
         />
         <div className={s.scene} ref={stage}>
           <Scene story={story} acts={acts} playhead={playhead} calm={calm} />
@@ -180,7 +195,13 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
           <Board
             store={store} editor={editor} rec={rec} playhead={playhead} shoots={false} onFire={() => {}} spotRef={spotRef}
             lively cue={guide?.cue ?? null} message={message} hushed={notice !== null}
-            verdict={failed && <Failure level={level} result={failed} why={why(index)} tick={mismatch} onGo={(t) => playhead.seek(t)} />}
+            verdict={failed && failed !== hidden && (
+              <Failure
+                key={index} level={level} result={failed} why={why(index)} tick={mismatch}
+                next={guide && guide.cue?.kind !== 'verify' ? guide.text : null}
+                onGo={(t) => playhead.seek(t)} onClose={() => setHidden(failed)}
+              />
+            )}
             bar={editor.selection.length > 0 && <NodeBar editor={editor} dispatch={store.dispatch} onCopy={copy} />}
           />
           <ToolBar

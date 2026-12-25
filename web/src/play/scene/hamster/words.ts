@@ -93,11 +93,13 @@ function goodText(kind: Kind, plan: Plan): string {
 
 function shortText(kind: Kind, plan: Plan, row: number): string {
   const { a, b, sum, want } = plan
-  if (sum === 0) return kind.play === 'minus' ? '남은 씨앗을 볼에 문 채 내놓지 않았어요' : '시작이 왔는데 씨앗을 볼에 문 채 내놓지 않았어요'
+  if (sum === 0) return '시작이 왔는데 씨앗을 볼에 문 채 내놓지 않았어요'
   if (kind.play === 'halves' && sum === a) return `씨앗 하나에 한 쪽씩만 놓아 ${want - sum}쪽이 모자라요`
-  if (kind.play === 'again' && row > 0) {
-    const [n, first] = [rowCounts(plan)[row], rowCounts(plan)[0]]
-    if (first >= a) return n === 0 ? `${nth(row)} 접시를 받고는 몇 개였는지 잊었어요` : `${nth(row)} 접시를 다 채우지 못하고 멈췄어요`
+  if (kind.play === 'again' && plan.gos.length > 1) {
+    // 멈춘 접시의 이야기만 한다. 뒤의 접시는 아직 오지 않았다
+    const n = rowCounts(plan)[row]
+    if (n === 0) return row === 0 ? '첫 번째 접시에 아무것도 놓지 않았어요' : `${nth(row)} 접시를 받고는 몇 개였는지 잊었어요`
+    return `${nth(row)} 접시를 다 채우지 못했어요`
   }
   if (kind.play === 'times' && b > 1 && sum === a) return `한 줄만 채우고 멈춰 ${want - sum}개가 모자라요`
   return `접시를 다 채우지 못하고 멈춰 ${want - sum}${unit(kind)}${unit(kind) === '쪽' ? '이' : '가'} 모자라요`
@@ -139,9 +141,11 @@ export function endingOf(kind: Kind, acts: Acts, plan: Plan): Ending {
 
 export function sayOf(kind: Kind, acts: Acts, plan: Plan, finish: Ending, tick: number): string {
   if (!finish.ok && tick >= finish.tick) return finish.text
-  const { spits, gos, slots } = plan
+  const { spits, gos, slots, trays } = plan
   const at = (list: readonly number[]) => list.includes(tick)
   const seeds = until(spits, tick)
+  /** 접시에 놓인 것만 */
+  const landed = seeds - until(plan.spills, tick)
   const ask = kind.play === 'ask'
   const spat = seeds > 0 && spits[seeds - 1].t === tick
   if (ask && plan.empties[until(plan.empties, tick) - 1]?.t === tick) {
@@ -151,17 +155,21 @@ export function sayOf(kind: Kind, acts: Acts, plan: Plan, finish: Ending, tick: 
     if (ask) return gos.some((t) => t <= tick) ? '씨앗 하나를 손에 뱉었어요' : '달라는 손이 없는데 씨앗을 뱉었어요'
     if (spits[seeds - 1].slot < 0) return '씨앗이 접시 밖으로 떨어졌어요'
     if (!(gos[0] <= tick)) return '시작이 오기 전인데 씨앗을 뱉었어요'
-    return `접시에 ${seeds}${unit(kind)}째 놓았어요`
+    return `접시에 ${landed}${unit(kind)}째 놓았어요`
   }
   if (finish.ok && tick >= finish.tick) return finish.text
+  if (at(gos) && trays.length === 0) return '시작이 왔지만 채울 접시가 없어요'
   if (at(gos)) return ask ? '하나 달라고 손을 내밀어요' : kind.play === 'again' && gos[0] !== tick ? '시작이 또 와서 새 접시가 놓였어요' : '시작이 와서 접시가 놓였어요'
   if (at(acts.inputs[ask ? 'tap' : 'a'])) return '볼에 씨앗을 하나 담아요'
   if (acts.inputs.b && at(acts.inputs.b)) return kind.play === 'minus' ? '배고픈 아기 새가 한 마리 날아와요' : '접시가 하나 더 쌓여요'
   if (gos.some((t) => t < tick)) {
-    if (kind.play === 'again' && seeds > 0 && seeds >= gos.filter((t) => t <= tick).length * plan.a) {
-      return seeds >= slots.length ? '접시가 다 찼어요' : '접시가 찼어요. 다음 시작을 기다려요'
+    if (!ask && slots.length === 0) {
+      return seeds > 0 ? '접시 밖에 씨앗이 떨어져 있어요' : trays.length === 0 ? '채울 접시가 없어요' : '접시에 놓을 씨앗이 없어요'
     }
-    if (!ask) return seeds === 0 ? '접시가 기다리고 있어요' : seeds >= slots.length ? '접시가 다 찼어요' : '다음 씨앗을 꺼내려고 해요'
+    if (kind.play === 'again' && landed > 0 && landed >= gos.filter((t) => t <= tick).length * plan.a) {
+      return landed >= slots.length ? '접시가 다 찼어요' : '접시가 찼어요. 다음 시작을 기다려요'
+    }
+    if (!ask) return landed === 0 ? '접시가 기다리고 있어요' : landed >= slots.length ? '접시가 다 찼어요' : '다음 씨앗을 꺼내려고 해요'
     const now = plan.asks.findLast(({ t }) => t <= tick)!
     return now.answers.some(({ t }) => t <= tick) ? '햄스터가 다음 손을 기다려요' : '손이 대답을 기다려요'
   }

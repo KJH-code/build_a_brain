@@ -14,6 +14,12 @@ const bottom = async (page: Page, name: RegExp) => {
   return box.y + box.height
 }
 
+/** 가운데를 눌러도 다른 것이 눌리는 부품 */
+const covered = (page: Page) => page.locator('[data-node-id]').evaluateAll((nodes) => nodes.filter((node) => {
+  const { x, y, width, height } = node.getBoundingClientRect()
+  return !document.elementFromPoint(x + width / 2, y + height / 2)?.closest('[data-testid="board"]')
+}).map((node) => node.getAttribute('data-cell')))
+
 test.beforeEach(() => { test.skip(test.info().project.name !== 'phone', '폰 화면') })
 
 for (const [width, height] of SIZES) {
@@ -57,4 +63,52 @@ for (const [width, height] of SIZES) {
     await page.locator('[data-case-index]').last().scrollIntoViewIfNeeded()
     await expect(page.locator('[data-case-index]').last()).toBeInViewport({ ratio: 0.99 })
   })
+
+  test(`${width}x${height}: 실패한 이유가 길어도 부품을 덮지 않고, 닫으면 확대 버튼이 돌아온다`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    const level = findLevel('4-6')!
+    // 이유가 가장 긴 레벨. 선이 하나 모자란 회로다
+    const wires = level.reference.wires.slice(1)
+    await page.goto(`/#/level/4-6/s/${encodeCircuit({ ...level.reference, wires })}`)
+    await expect(page.locator('[data-wire-index]')).toHaveCount(wires.length)
+    await verify(page)
+    const reason = page.getByTestId('reason')
+    await expect(reason).toBeVisible()
+    expect(await covered(page)).toEqual([])
+    const shut = (await reason.boundingBox())!.height
+    await reason.click()
+    expect((await reason.boundingBox())!.height).toBeGreaterThanOrEqual(shut)
+    await page.getByRole('button', { name: '이유 닫기' }).click()
+    await expect(reason).toHaveCount(0)
+    await page.getByRole('button', { name: '판 전체 보기' }).click({ trial: true })
+  })
+
+  test(`${width}x${height}: 공유받은 판도, 저장이 막혔을 때의 판도 쓸 만한 크기다`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    const size = async () => (await page.getByTestId('board').boundingBox())!.height
+    for (const id of ['4-6', '5-5']) {
+      await page.goto(`/#/level/${id}/s/${encodeCircuit(findLevel(id)!.reference)}`)
+      await expect(page.getByTestId('verify')).toBeVisible()
+      expect(await size(), id).toBeGreaterThanOrEqual(90)
+    }
+    const level = findLevel('1-1')!
+    await page.goto(`/#/sandbox/s/${encodeCircuit(level.reference)}`)
+    await expect(page.getByRole('heading', { name: '자유 편집' })).toBeVisible()
+    expect(await size()).toBeGreaterThanOrEqual(height > 700 ? 300 : 90)
+
+    await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new Error('막힘') } })
+    await page.goto('about:blank')
+    await page.goto('/#/level/1-1')
+    await expect(page.getByText('지금은 저장할 수 없어요')).toBeVisible()
+    expect(await bottom(page, /^해보기$/)).toBeLessThanOrEqual(height)
+    await page.getByTestId('verify').click({ trial: true, timeout: 3000 })
+  })
 }
+
+test('첫 레벨에서 실패해도 다음에 할 일이 보인다', async ({ page }) => {
+  await openLevel(page, '1-1')
+  await verify(page)
+  await expect(page.getByTestId('reason')).toContainText('빈 칸을 눌러 뉴런을 놓으세요')
+  await page.getByRole('button', { name: '이유 닫기' }).click()
+  await expect(page.getByTestId('guide')).toBeVisible()
+})

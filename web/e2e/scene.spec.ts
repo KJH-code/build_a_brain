@@ -202,7 +202,7 @@ test('실패하면 나쁜 결말에서 멈추고, 버튼은 예시와 달라지�
   await openLevel(page, '1-1')
   await button(page).click()
   await expect(reason(page)).toHaveCount(0)
-  await expect(reason(page)).toHaveText('눈을 감지 못해 먼지가 눈에 들어갔어요. 눈꺼풀에 1번 와야 하는데 한 번도 오지 않았어요')
+  await expect(reason(page)).toHaveText('눈을 감지 못해 먼지가 눈에 들어갔어요. 빈 칸을 눌러 뉴런을 놓으세요. 눈꺼풀에 1번 와야 하는데 한 번도 오지 않았어요')
   await expect(tick(page)).toHaveText('16')
   await stopped(page)
   await expect(scene(page)).toHaveAttribute('aria-label', /눈물이 맺혔어요/)

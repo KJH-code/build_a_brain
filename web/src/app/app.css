@@ -73,7 +73,7 @@
   background: var(--paper-deep);
 }
 /* 폰의 첫 화면은 띠가 쓰고 남은 높이에 맞춘다 (screen.module.css) */
-.shared-body { --room: 100%; --play: 100%; flex: 1; min-height: 0; overflow: auto; }
+.shared-body { --room: 100%; --fill: 100%; flex: 1; min-height: 0; overflow: auto; }
 
 /* ---------- 내 회로 ---------- */
 
@@ -83,6 +83,11 @@
 .own-warning { padding: 10px 0; color: var(--fail); }
 @media (min-width: 960px) {
   .own { height: 100%; }
+}
+/* 띠가 떠 있는 동안에는 좁은 화면도 띠가 쓰고 남은 높이에 맞춘다 */
+@media (max-width: 959px) {
+  .own-warned { height: 100%; }
+  .own-warned > .own-body { --room: 100%; --fill: 100%; overflow: auto; }
 }
 
 /* ---------- 안내 ---------- */

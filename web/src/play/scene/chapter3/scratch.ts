@@ -112,7 +112,7 @@ function judge(acts: Acts): Ending {
     ok: false, fall, tick: Math.min(acts.end, fall + 1),
     text: before.some(({ n }) => n > 1) ? '한꺼번에 여러 신호를 받아 두 발이 엉켰어요'
       : !spaced(before.map(({ t }) => t)) ? '쉬지 않고 차다가 발이 엉켜 나자빠졌어요'
-        : want === 1 ? '한 번 긁었는데 발이 자꾸 나가 엉켰어요' : '긁은 것보다 많이 차서 발이 엉켰어요',
+        : want === 1 ? '한 번 긁었는데 발이 자꾸 나가 엉켰어요' : '찰 만큼 찬 뒤에 또 차서 발이 엉켰어요',
   }
 }
 

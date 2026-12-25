@@ -86,6 +86,28 @@ describe('5장 접시', () => {
     expect(fed0 + fed1 + placed + spilt + held).toBe(3)
   })
 
+  it('하나도 내놓지 않으면 새도 굶는다', () => {
+    const acts = make({ a: abc(3), b: [9], go: [20] }, { out: [] }, { out: 2 }, 0, 260)
+    expect(pose('5-4', acts, 40.5)).toMatchObject({ fed0: 0, held: 3 })
+  })
+
+  it('접시가 없으면 접시가 놓였거나 기다린다고 하지 않는다', () => {
+    const none = make({ a: abc(3), b: [], go: [20] }, { out: [] }, { out: 0 }, 0, 600)
+    const said = run(30, 20).map((t) => storyOf('5-5').say(none, t))
+    expect(said[0]).toBe('시작이 왔지만 채울 접시가 없어요')
+    expect(said.filter((text) => /놓였|기다리/.test(text))).toEqual([])
+    const spilt = make({ a: [], go: [20] }, { out: [30] }, { out: 0 })
+    expect(storyOf('5-1').say(spilt, 31)).toBe('접시 밖에 씨앗이 떨어져 있어요')
+  })
+
+  it('접시가 여럿이면 멈춘 접시의 이야기만 한다', () => {
+    const at = (out: number[]) => storyOf('5-3').ending(make({ a: abc(2), go: [20, 80] }, { out }, { out: 4 }, 0, 400)).text
+    expect(at([30, 90])).toBe('첫 번째 접시를 다 채우지 못했어요')
+    expect(at([90, 99])).toBe('첫 번째 접시에 아무것도 놓지 않았어요')
+    expect(at([30, 39, 90])).toBe('두 번째 접시를 다 채우지 못했어요')
+    expect(at([30, 39])).toBe('두 번째 접시를 받고는 몇 개였는지 잊었어요')
+  })
+
   it('순서가 이상해도 합이 맞으면 통과이고, 문장은 숨기지 않는다', () => {
     const early = make({ a: abc(3), go: [20] }, { out: [4, 5, 6] }, { out: 3 })
     expect(storyOf('5-1').ending(early)).toMatchObject({ ok: true, text: '시작보다 먼저 나온 것이 있지만 모두 3개예요' })

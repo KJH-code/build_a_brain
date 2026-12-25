@@ -16,6 +16,8 @@ export interface PlayScreenProps {
   onNext: (() => void) | null
   /** 공유 링크 만들기. 성공하면 true */
   onShare(circuit: Circuit): Promise<boolean>
+  /** 공유받은 회로를 보는 중. 위에 띠가 붙어 자리가 좁다 */
+  visiting?: boolean
 }
 
 /** 자유 편집기. 장치를 마음대로 놓고 입력을 손으로 쏜다. */
@@ -24,4 +26,6 @@ export interface SandboxScreenProps {
   onChange(circuit: Circuit): void
   onExit(): void
   onShare(circuit: Circuit): Promise<boolean>
+  /** 공유받은 회로를 보는 중. 위에 띠가 붙어 자리가 좁다 */
+  visiting?: boolean
 }
