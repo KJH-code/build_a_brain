@@ -1,15 +1,30 @@
 import { useSyncExternalStore } from 'react'
 import { type Playhead, SPEEDS } from '../logic/playhead.ts'
+import { playSound, setSoundOn, soundOn, subscribeSound } from '../sound.ts'
 import { Icon } from './Icon.tsx'
 import s from './panels.module.css'
 
-/** 재생 버튼 줄. end 가 null 이면 끝이 없는 실행이다. */
-export function Transport({ playhead, end }: { playhead: Playhead; end: number | null }) {
+function SoundKey() {
+  const on = useSyncExternalStore(subscribeSound, soundOn)
+  const toggle = () => {
+    setSoundOn(!on)
+    // 켰을 때만 들린다
+    playSound('place')
+  }
+  return (
+    <button className={s.soundKey} aria-label="소리" aria-pressed={on} title={on ? '소리 끄기' : '소리 켜기'} onClick={toggle}>
+      <Icon name={on ? 'sound' : 'mute'} />
+    </button>
+  )
+}
+
+/** 재생 버튼 줄. end 가 null 이면 끝이 없는 실행이다. sound 면 소리 버튼을 붙인다. */
+export function Transport({ playhead, end, sound = false }: { playhead: Playhead; end: number | null; sound?: boolean }) {
   const playing = useSyncExternalStore(playhead.subscribe, () => playhead.playing)
-  const speed = useSyncExternalStore(playhead.subscribe, () => playhead.speed)
+  const speed = useSyncExternalStore(playhead.subscribe, () => playhead.rate)
   const tick = useSyncExternalStore(playhead.subscribe, () => playhead.tick)
   return (
-    <div className={s.transport}>
+    <div className={sound ? `${s.transport} ${s.transportFull}` : s.transport}>
       <button className={s.key} aria-label="처음으로" title="처음으로" onClick={() => playhead.seek(playhead.range.first)}>
         <Icon name="first" />
       </button>
@@ -25,6 +40,7 @@ export function Transport({ playhead, end }: { playhead: Playhead; end: number |
         <b data-testid="tick">{tick < 0 ? '시작' : tick}</b>
         {tick >= 0 && (end === null ? '틱' : ` / ${end}틱`)}
       </p>
+      {sound && <SoundKey />}
     </div>
   )
 }

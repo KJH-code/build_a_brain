@@ -55,6 +55,9 @@
   .shareKey { grid-column: 5; }
 }
 
+/* 낮은 폰에서는 판에 자리를 준다 */
+@media (max-width: 959px) and (max-height: 619px) { .score { display: none; } }
+
 /* 도구 줄 */
 .tools {
   flex: none;
@@ -103,7 +106,8 @@
   font-weight: 600;
   cursor: pointer;
 }
-.verify, .verifyCalling { align-self: center; margin: 4px 10px; }
+/* 공연 중에는 이름이 바뀐다. 옆 단추가 밀리지 않게 너비를 둔다 */
+.verify, .verifyCalling { align-self: center; min-width: 112px; margin: 4px 10px; white-space: nowrap; }
 .verifyCalling { outline: 2px dashed var(--ink-soft); outline-offset: 3px; }
 
 @media (max-width: 699px) {
@@ -111,7 +115,12 @@
   .actions { border-top: 1px solid var(--rule); }
   .toolset .cap { flex: 1 1 0; min-width: 44px; font-size: 11.5px; }
   .actions .cap { flex: 1 1 0; }
-  .verify, .verifyCalling { flex: 1.6 1 0; }
+  .verify, .verifyCalling { flex: 1.6 1 0; min-width: 0; padding: 0 8px; }
+}
+
+/* 눕힌 폰: 도구가 한 줄에 놓이게 좁힌다 */
+@media (min-width: 700px) and (max-width: 959px) and (max-height: 499px) {
+  .cap { min-width: 44px; }
 }
 
 /* 고른 노드의 조작줄 */
@@ -173,7 +182,7 @@
 
 /* 재생 줄 */
 .transport { display: flex; align-items: center; height: 48px; padding: 0 4px; }
-.key, .playKey {
+.key, .playKey, .soundKey {
   display: grid;
   place-items: center;
   width: 46px;
@@ -183,7 +192,9 @@
   background: none;
   cursor: pointer;
 }
-@media (hover: hover) { .key:hover, .playKey:hover { background: var(--paper-deep); } }
+@media (hover: hover) { .key:hover, .playKey:hover, .soundKey:hover { background: var(--paper-deep); } }
+.soundKey { flex: none; margin-left: auto; }
+.soundKey[aria-pressed='false'] { color: var(--ink-soft); }
 .speed {
   height: var(--hit);
   margin: 0 12px 0 8px;
@@ -194,6 +205,12 @@
   color: inherit;
   font: 16px var(--font-ui);
   cursor: pointer;
+}
+/* 소리 버튼까지 놓아도 360px 에서 버튼마다 44px 를 지킨다 */
+@media (max-width: 399px) {
+  .transportFull { padding: 0; }
+  .transportFull :is(.key, .playKey, .soundKey) { width: var(--hit); }
+  .transportFull .speed { margin: 0 4px; padding: 0 2px; }
 }
 .clock { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-soft); }
 .clock b { font-size: 18px; font-weight: 600; color: var(--ink); }
@@ -241,7 +258,7 @@
 
 /* 판 위쪽 말 */
 .quiet { color: var(--ink-soft); font-size: 14px; }
-.reason b { color: var(--fail); margin-right: 4px; }
+.reason b, .reasonShut b { color: var(--fail); margin-right: 4px; }
 .goTick {
   flex: none;
   min-height: var(--hit);
@@ -255,6 +272,15 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+}
+/* 폰에서는 이유가 판 위 줄에 겹친다 (board.module.css). 판을 덮지 않게 두 줄만 보인다 */
+.reasonClose { display: none; }
+@media (max-width: 699px), (max-width: 959px) and (max-height: 499px) {
+  .reason, .reasonShut { flex: 1; cursor: pointer; }
+  .reasonShut { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .goTick { min-width: var(--hit); padding: 0 6px; }
+  .goTick span { display: none; }
+  .reasonClose { display: grid; flex: none; place-items: center; width: var(--hit); height: var(--hit); padding: 0; border: 0; background: none; cursor: pointer; }
 }
 @media (hover: hover) { .goTick:hover { background: var(--paper-deep); } }
 .step { margin-right: 10px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
@@ -280,6 +306,8 @@
 .scores tbody tr { border-top: 1px solid var(--rule); }
 .scores tbody tr:first-child td { font-weight: 600; font-size: 16px; }
 .clearedActions { display: flex; gap: 8px; }
+/* 낮은 화면에서 오른쪽 칸이 짧아도 다음 레벨 버튼은 늘 보인다 */
+@media (min-width: 960px) { .clearedActions { position: sticky; /* 오른쪽 칸의 아래 여백까지 덮는다 */ bottom: -18px; padding: 6px 0 8px; background: var(--paper); } }
 
 /* 좁은 화면에서는 아래에서 올라온다. 판은 가리지 않는다 */
 @media (max-width: 959px) {
@@ -297,4 +325,6 @@
     border-bottom: 0;
   }
   .clearedClose { top: 4px; right: 4px; }
+  /* 글이 길어 안에서 넘겨 봐야 해도 다음 레벨 버튼은 늘 보인다 */
+  .clearedActions { position: sticky; bottom: calc(-14px - env(safe-area-inset-bottom)); margin: 0 -16px calc(-14px - env(safe-area-inset-bottom)); padding: 8px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--paper); }
 }

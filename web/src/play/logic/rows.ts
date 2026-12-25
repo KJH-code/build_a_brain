@@ -28,7 +28,7 @@ export function marksOf(rec: Recording, node: CircuitNode | undefined): Mark[] {
   return marks
 }
 
-const device = (c: Circuit, kind: 'input' | 'output', name: string) => (
+export const device = (c: Circuit, kind: 'input' | 'output', name: string) => (
   c.nodes.find((n) => n.locked && n.kind === kind && n.label === name)
 )
 

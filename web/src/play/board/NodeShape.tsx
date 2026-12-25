@@ -98,7 +98,11 @@ export const NodeShape = memo(function NodeShape({ node, title, tint, flipped, c
       data-kind={node.kind}
       data-cell={`${node.gx},${node.gy}`}
     >
-      <Body node={node} flipped={flipped} />
+      {/* 손맛을 넣은 판에서는 Motion 이 이 묶음을 움직인다. 이름은 가만히 있다 */}
+      <g>
+        <Body node={node} flipped={flipped} />
+      </g>
+      {/* 크기가 바뀌는 글자는 프레임마다 다시 짜여 느리다. 숫자는 묶음 밖에 둔다 */}
       {node.kind === 'neuron' && node.seed > 0 && <text className={s.seed} y={4}>{node.seed}</text>}
       {title && (
         <text className={s.title} x={long ? shift : 0} y={node.kind === 'output' ? R + 15 : R + 8} style={{ textAnchor: long ? edge : 'middle' }}>{title}</text>

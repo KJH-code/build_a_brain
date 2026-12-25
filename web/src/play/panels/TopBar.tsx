@@ -12,7 +12,11 @@ interface Props {
   par: Score | null
   onExit(): void
   onShare(): void
+  visiting?: boolean
 }
+
+/** panels.module.css 의 낮은 폰과 같다 */
+const LOW = '(max-width: 959px) and (max-height: 619px)'
 
 function Count({ name, value, par }: { name: string; value: number; par?: number }) {
   return (
@@ -23,8 +27,9 @@ function Count({ name, value, par }: { name: string; value: number; par?: number
   )
 }
 
-export function TopBar({ code, name, task, score, par, onExit, onShare }: Props) {
-  const [open, setOpen] = useState(true)
+export function TopBar({ code, name, task, score, par, onExit, onShare, visiting }: Props) {
+  // 낮은 폰에서 공유받은 회로를 열면 과제를 접어 판에 자리를 준다
+  const [open, setOpen] = useState(() => !(visiting && matchMedia(LOW).matches))
   return (
     <header className={s.top}>
       <button className={s.textKey} onClick={onExit}><Icon name="list" size={18} />목록</button>

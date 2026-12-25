@@ -11,7 +11,7 @@ export function OwnFrame({ children }: { children: ReactNode }) {
     : damaged ? '저장된 기록 일부를 읽지 못했어요. 원본은 따로 남겨 둬요.'
       : null
   return (
-    <div className="own">
+    <div className={warning ? 'own own-warned' : 'own'}>
       {warning && (
         <div className="shared-bar">
           <p className="own-warning" role="status">{warning}</p>

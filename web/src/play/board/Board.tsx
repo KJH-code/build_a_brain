@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, type RefObject, memo, useMemo } from 'react'
+import { type CSSProperties, type ReactNode, type RefObject, memo, useMemo, useRef } from 'react'
 import type { Circuit, CircuitNode } from '../../core/types.ts'
 import type { EditorAction, EditorState } from '../logic/editor.ts'
 import { CELL, center, flippedDelays } from '../logic/geometry.ts'
@@ -13,9 +13,11 @@ import { Icon } from '../panels/Icon.tsx'
 import { useCalm } from '../useCalm.ts'
 import { LiveNode } from './LiveNode.tsx'
 import { NodeShape } from './NodeShape.tsx'
+import { LivelySpikes } from './LivelySpikes.tsx'
 import { Overlay } from './Overlay.tsx'
 import { SpikeLayer } from './SpikeLayer.tsx'
 import { WireLayer } from './WireLayer.tsx'
+import { useBoardSounds } from './useBoardSounds.ts'
 import { type Spot, useHand } from './useHand.ts'
 import s from './board.module.css'
 
@@ -29,6 +31,8 @@ interface Props {
   onFire(id: number): void
   spotRef: RefObject<Spot>
   cue: Cue | null
+  /** 소리와 손맛을 넣는가 */
+  lively: boolean
   /** 판 위쪽 줄에 보일 말 */
   message: ReactNode
   /** 실패한 이유. 넓은 화면에서는 message 자리에, 좁은 화면에서는 판 아래에 보인다 */
@@ -61,7 +65,7 @@ const titleOf = (n: CircuitNode, titles: Titles) => (
   n.kind === 'input' || n.kind === 'output' || n.kind === 'tonic' ? nodeName(n, titles) : ''
 )
 
-export function Board({ store, editor, rec, playhead, shoots, onFire, spotRef, cue, message, verdict, hushed, bar }: Props) {
+export function Board({ store, editor, rec, playhead, shoots, onFire, spotRef, cue, lively, message, verdict, hushed, bar }: Props) {
   const { circuit, config, selection, tool } = editor
   const { cols, rows, titles } = config
   const calm = useCalm()
@@ -72,6 +76,11 @@ export function Board({ store, editor, rec, playhead, shoots, onFire, spotRef, c
     store, editor, spotRef, onFire, isLive: () => shoots && playhead.playing,
   })
   const { scale } = view
+  useBoardSounds(lively, circuit, config, rec, playhead)
+  const wireLayer = useRef<SVGGElement>(null)
+  const nodeLayer = useRef<SVGGElement>(null)
+  const liveLayer = useRef<SVGGElement>(null)
+  const spikes = { circuit, shapes, rec, playhead, size: Math.max(5, Math.round(3.5 / scale)) }
 
   // 조작줄이 고른 노드를 가리지 않게 반대쪽에 띄운다
   const lead = circuit.nodes.find((n) => selection.includes(n.id))
@@ -107,8 +116,8 @@ export function Board({ store, editor, rec, playhead, shoots, onFire, spotRef, c
             } as CSSProperties}
           >
             <Plate cols={cols} rows={rows} />
-            <WireLayer circuit={circuit} shapes={shapes} />
-            <g>
+            <WireLayer circuit={circuit} shapes={shapes} layer={wireLayer} />
+            <g ref={nodeLayer}>
               {circuit.nodes.map((n) => (
                 <NodeShape
                   key={n.id} node={n} title={titleOf(n, titles)} tint={tints.get(n.id) ?? 0}
@@ -116,16 +125,15 @@ export function Board({ store, editor, rec, playhead, shoots, onFire, spotRef, c
                 />
               ))}
             </g>
-            <g className={s.quiet}>
+            <g className={s.quiet} ref={liveLayer}>
               {circuit.nodes.map((n) => (
                 <LiveNode key={n.id} node={n} flipped={flipped.has(n.id)} rec={rec} playhead={playhead} />
               ))}
             </g>
             <g className={s.quiet}>
-              <SpikeLayer
-                circuit={circuit} shapes={shapes} rec={rec} playhead={playhead} calm={calm}
-                size={Math.max(5, Math.round(3.5 / scale))}
-              />
+              {lively && !calm
+                ? <LivelySpikes {...spikes} wireLayer={wireLayer} nodeLayer={nodeLayer} liveLayer={liveLayer} />
+                : <SpikeLayer {...spikes} calm={calm} />}
             </g>
             <Overlay editor={editor} shapes={shapes} gesture={gesture} hover={hover} cue={cue} />
           </g>

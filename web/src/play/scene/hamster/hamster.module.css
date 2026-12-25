@@ -1,0 +1,6 @@
+/* 씨앗은 많아도 길 하나다. 겹친 씨앗이 뭉치지 않게 종이색으로 테를 두른다 */
+.seed { fill: var(--ink); stroke: var(--plate); stroke-width: 0.9; stroke-linejoin: round; }
+.slot { fill: var(--paper-deep); stroke: var(--ink-soft); stroke-width: 0.9; stroke-dasharray: 2.4 1.8; }
+.pouch { fill: var(--paper-deep); stroke: var(--ink-soft); stroke-width: 0.8; stroke-dasharray: 3 2; }
+.edge { fill: var(--plate); stroke: var(--ink); stroke-width: 1.7; stroke-linejoin: round; }
+.bold { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

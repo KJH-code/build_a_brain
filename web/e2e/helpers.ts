@@ -132,9 +132,17 @@ export async function tapWire(page: Page, index: number): Promise<void> {
   await press(page, point)
 }
 
-/** 검증을 누른다 */
+/** 해보기를 누르고, 몸이 움직이는 장면을 건너뛰어 결과까지 간다 */
 export async function verify(page: Page): Promise<void> {
-  await page.getByTestId('verify').click()
+  const button = page.getByTestId('verify')
+  const show = (await button.textContent()) === '해보기'
+  await button.click()
+  if (!show) return
+  // 곧바로 이어 누른 것은 두 번 누르기로 보고 받지 않는다
+  await page.waitForTimeout(550)
+  await page.getByRole('button', { name: '건너뛰기' }).click()
+  await expect(button).toHaveText('해보기')
+  await page.waitForTimeout(550)
 }
 
 /** 타임라인의 한 틱을 누르거나, 두 번째 틱까지 끈다 */

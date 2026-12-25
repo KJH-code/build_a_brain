@@ -72,6 +72,7 @@ export function SharedLevel({ level, circuit, onTaken }: SharedProps) {
       onTake={take}
     >
       <PlayScreen
+        visiting
         level={level}
         initial={circuit}
         best={best}

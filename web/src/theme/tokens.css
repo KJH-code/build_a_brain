@@ -46,5 +46,6 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 h1, h2, h3, p { margin: 0; }
-button { font: inherit; color: inherit; }
+/* 버튼을 이어 눌러도 화면이 확대되지 않는다 */
+button { font: inherit; color: inherit; touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }

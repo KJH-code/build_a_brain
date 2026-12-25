@@ -8,7 +8,7 @@ import { LEVELS, findLevel } from '../../levels/index.ts'
 import { guideStep } from './guide.ts'
 import { whyNotConnect, whyNotPaste } from './explain.ts'
 import { KIND_NAME, josa, titlesOf } from './names.ts'
-import { Playhead, advance } from './playhead.ts'
+import { Playhead, advance, advanceBy } from './playhead.ts'
 import { LiveRun, activeWires, liveLook, traceRecording } from './recording.ts'
 import { levelRows } from './rows.ts'
 import { firstMismatch, mismatchText, reasons, wantText } from './verdict.ts'
@@ -43,6 +43,77 @@ describe('재생 시계', () => {
     expect(p.tick).toBe(-1)
     p.seek(-50)
     expect([p.tick, p.playing]).toEqual([-1, false])
+  })
+
+  it('공연은 제 속도로 가고 고른 속도를 바꾸지 않는다. 도중에 고르면 그 속도로 이어진다', () => {
+    const run = (pick?: number) => {
+      const p = new Playhead({ first: -1, last: 99 })
+      p.perform(2)
+      if (pick) p.setSpeed(pick)
+      for (let i = 0; i < 10; i++) p.frame(100)
+      expect([p.speed, p.rate, p.playing]).toEqual([pick ?? 1, pick ?? 2, true])
+      const { tick } = p
+      p.pause()
+      expect(p.rate).toBe(pick ?? 1)
+      return tick
+    }
+    expect(run()).toBe(run(2))
+    expect(run(1)).toBeLessThan(run(2))
+    expect(run(4)).toBeGreaterThan(run(2))
+  })
+
+  it('공연은 틱마다 다른 빠르기로 가고, 사람이 고르면 끝까지 그 속도다', () => {
+    const tempo = (t: number) => (t < 3 ? 2 : 16)
+    const p = new Playhead({ first: -1, last: 99 })
+    p.perform(tempo)
+    expect([p.rate, p.chosen]).toEqual([2, null])
+    while (p.tick < 3) p.frame(16)
+    expect([p.rate, p.speed]).toEqual([16, 1])
+    p.setSpeed(4)
+    for (let i = 0; i < 9; i++) p.frame(16)
+    expect([p.rate, p.chosen]).toEqual([4, 4])
+    p.pause()
+    expect([p.rate, p.chosen]).toEqual([4, null])
+  })
+
+  it('빠르기가 바뀌는 틱을 한 프레임에 넘어도 시간이 맞다', () => {
+    const tempo = (t: number) => (t < 2 ? 1 : 64)
+    const small = { ticks: 0, phase: 0 }
+    for (let i = 0; i < 200; i++) {
+      const from = small.ticks
+      const next = advanceBy(small.phase, 1, (k) => tempo(from + k))
+      small.ticks += next.ticks
+      small.phase = next.phase
+    }
+    const big = advanceBy(0, 200, tempo)
+    expect(big.ticks + big.phase).toBeCloseTo(small.ticks + small.phase)
+    expect(advanceBy(0.4, -5, () => 16)).toEqual({ ticks: 0, phase: 0.4 })
+    expect(advanceBy(0, 1e9, () => 64).ticks).toBeLessThanOrEqual(48)
+  })
+
+  it('뒤따르는 함수가 커서를 세워도, 늦게 붙은 그리기 함수까지 그 틱을 재생으로 본다', () => {
+    const p = new Playhead({ first: -1, last: 99 })
+    const seen: string[] = []
+    p.onPainted(() => { if (p.playing && p.tick >= 1) p.seek(1) })
+    p.onPaint(() => { seen.push(`${p.tick} ${p.cause}`) })
+    p.perform(16)
+    for (let i = 0; i < 9; i++) p.frame(16)
+    expect(seen).toContain('1 play')
+    expect(seen.indexOf('1 play')).toBeLessThan(seen.indexOf('1 seek'))
+  })
+
+  it('사람이 만지면 공연이 아니다', () => {
+    for (const touch of [(p: Playhead) => p.pause(), (p: Playhead) => p.seek(1), (p: Playhead) => p.step(1), (p: Playhead) => p.toggle()]) {
+      const p = new Playhead({ first: -1, last: 9 })
+      p.perform(2)
+      touch(p)
+      expect(p.pace).toBe(0)
+    }
+    // 끝까지 간 것은 사람이 만진 것이 아니다
+    const p = new Playhead({ first: -1, last: 3 })
+    p.perform(2)
+    for (let i = 0; i < 20; i++) p.frame(200)
+    expect([p.tick, p.playing, p.pace]).toEqual([3, false, 2])
   })
 
   it('틱이 바뀔 때만 구독자에게 알린다', () => {
@@ -206,7 +277,7 @@ describe('타임라인과 판정', () => {
   it('모든 장치와 부품 이름에 맞는 조사가 붙는다', () => {
     const titles = new Set(LEVELS.flatMap((lv) => Object.values(titlesOf(lv))))
     expect([...titles].map((t) => josa(t, '은', '는')).sort()).toEqual([
-      '눈은', '눈꺼풀은', '피부는', '손은', '심장은', '귀는', '고개는', '굽힘 신호는', '펴는 근육은', '반응은', '근육은',
+      '눈은', '눈꺼풀은', '피부는', '손은', '심장은', '귀는', '고개는', '굽힘 신호는', '펴는 근육은', '혀는', '뒷발은', '반응은',
       '닿음은', '쥐기는', '놓기는', '잊기는', '넣기는', '빼기는', '비었다는', '뺐다는', '수 A는', '수 B는', '시작은', '결과는',
     ].sort())
     const why = Object.keys(KIND_NAME).map((kind) => (
