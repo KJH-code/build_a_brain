@@ -103,8 +103,9 @@
   font-weight: 600;
   cursor: pointer;
 }
-/* 이름이 바뀌어도 옆 단추가 밀리지 않게 너비를 둔다 */
-.verify, .verifyCalling { align-self: center; margin: 4px 10px; min-width: 112px; white-space: nowrap; }
+.verify, .verifyCalling { align-self: center; margin: 4px 10px; }
+/* 이름이 바뀌는 버튼. 옆 단추가 밀리지 않게 너비를 둔다 */
+.renamed { min-width: 112px; white-space: nowrap; }
 .verifyCalling { outline: 2px dashed var(--ink-soft); outline-offset: 3px; }
 
 @media (max-width: 699px) {
@@ -112,7 +113,8 @@
   .actions { border-top: 1px solid var(--rule); }
   .toolset .cap { flex: 1 1 0; min-width: 44px; font-size: 11.5px; }
   .actions .cap { flex: 1 1 0; }
-  .verify, .verifyCalling { flex: 1.6 1 0; min-width: 0; padding: 0 8px; }
+  .verify, .verifyCalling { flex: 1.6 1 0; }
+  .renamed { min-width: 0; padding: 0 8px; }
 }
 
 /* 고른 노드의 조작줄 */

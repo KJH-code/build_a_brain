@@ -189,6 +189,13 @@ describe('먼지가 눈에 붙는 결말', () => {
     expect(eye.pose(acts, fall! + 0.5).squeeze).toBe(1)
     expect(eye.pose(acts, tick).tear).toBe(1)
   })
+
+  it('마지막 틱에라도 감으면 먼지가 눈동자에 닿지 않는다', () => {
+    const { level } = SCENES[0]
+    const acts: Acts = { inputs: { eye: [2] }, outputs: { lid: [{ t: 16, n: 1 }] }, settle: level.settle, end: level.end, earliest: level.earliest }
+    expect(eye.ending(acts).ok).toBe(true)
+    for (let t = 15; t < 16.3; t += 0.05) expect(eye.pose(acts, t).dustY).toBeLessThan(85)
+  })
 })
 
 describe('결말의 문장과 틱', () => {

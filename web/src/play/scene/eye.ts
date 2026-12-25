@@ -38,7 +38,7 @@ export interface EyePose {
 }
 
 /** 튕겨 내지 않았을 때 먼지가 있는 자리 */
-function drift(time: number, came: number, end: number): [number, number] {
+function drift(time: number, came: number, end: number, lands: boolean): [number, number] {
   if (time < came) {
     const k = clamp((time + 1) / (came + 1))
     return [lerp(322, 224, k), lerp(14, 38, k) + Math.sin(k * Math.PI * 2) * 9]
@@ -49,7 +49,7 @@ function drift(time: number, came: number, end: number): [number, number] {
   const x = lerp(224, 186, near) - loose * Math.sin(turn)
   const y = lerp(38, 72, near) + loose * 0.7 * (1 - Math.cos(turn))
   // 끝까지 감기지 않으면 눈으로 뛰어든다
-  const dive = clamp(time - end + 1) ** 2
+  const dive = lands ? clamp(time - end + 1) ** 2 : 0
   return [lerp(x, 196, dive), lerp(y, 92, dive)]
 }
 
@@ -77,7 +77,7 @@ export function pose(acts: Acts, time: number): EyePose {
   if (came !== null) {
     dust = 1
     watch = smooth((time + 1) / 1.5)
-    spot = drift(flung === null ? time : Math.min(time, flung), came, lands)
+    spot = drift(flung === null ? time : Math.min(time, flung), came, lands, stuck)
     if (flung !== null && time > flung) {
       const u = time - flung
       hit = spot

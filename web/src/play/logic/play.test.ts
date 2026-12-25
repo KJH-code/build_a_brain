@@ -45,17 +45,35 @@ describe('재생 시계', () => {
     expect([p.tick, p.playing]).toEqual([-1, false])
   })
 
-  it('공연은 고른 속도를 바꾸지 않고, 더 빠른 쪽으로 간다. 사람이 만지면 공연이 아니다', () => {
-    const run = (speed: number) => {
+  it('공연은 제 속도로 가고 고른 속도를 바꾸지 않는다. 도중에 고르면 그 속도로 이어진다', () => {
+    const run = (pick?: number) => {
       const p = new Playhead({ first: -1, last: 99 })
-      p.setSpeed(speed)
       p.perform(2)
+      if (pick) p.setSpeed(pick)
       for (let i = 0; i < 10; i++) p.frame(100)
-      expect([p.speed, p.pace, p.playing]).toEqual([speed, 2, true])
-      return p.tick
+      expect([p.speed, p.rate, p.playing]).toEqual([pick ?? 1, pick ?? 2, true])
+      const { tick } = p
+      p.pause()
+      expect(p.rate).toBe(pick ?? 1)
+      return tick
     }
-    expect(run(1)).toBe(run(2))
+    expect(run()).toBe(run(2))
+    expect(run(1)).toBeLessThan(run(2))
     expect(run(4)).toBeGreaterThan(run(2))
+  })
+
+  it('뒤따르는 함수가 커서를 세워도, 늦게 붙은 그리기 함수까지 그 틱을 재생으로 본다', () => {
+    const p = new Playhead({ first: -1, last: 99 })
+    const seen: string[] = []
+    p.onPainted(() => { if (p.playing && p.tick >= 1) p.seek(1) })
+    p.onPaint(() => { seen.push(`${p.tick} ${p.cause}`) })
+    p.perform(16)
+    for (let i = 0; i < 9; i++) p.frame(16)
+    expect(seen).toContain('1 play')
+    expect(seen.indexOf('1 play')).toBeLessThan(seen.indexOf('1 seek'))
+  })
+
+  it('사람이 만지면 공연이 아니다', () => {
     for (const touch of [(p: Playhead) => p.pause(), (p: Playhead) => p.seek(1), (p: Playhead) => p.step(1), (p: Playhead) => p.toggle()]) {
       const p = new Playhead({ first: -1, last: 9 })
       p.perform(2)

@@ -41,6 +41,8 @@ function record(level: LevelDef, circuit: Circuit, index: number): Recording {
 }
 
 const NO_WORDS: string[] = []
+/** 해보기를 누른 뒤 이 안에 이어서 누른 것은 두 번 누르기로 본다 (ms) */
+const DOUBLE = 350
 
 /** 케이스마다 장면이 어떻게 흘러가고 끝나는지 */
 const playsOf = (level: LevelDef, story: Story, circuit: Circuit) => level.cases.map((_, i) => {
@@ -97,6 +99,7 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
   const plays = useMemo(() => story && playsOf(level, story, circuit), [level, story, circuit])
   const calm = useCalm()
   const stage = useRef<HTMLDivElement>(null)
+  const started = useRef(0)
   const { showing, start, skip } = usePerformance({
     playhead, store, onCase: setIndex, onFinish: () => { if (judged?.ok) playSound('clear') },
   })
@@ -178,12 +181,18 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
           onReset={() => store.dispatch({ type: 'reset', circuit: newBoard(level) })}
         >
           <button
-            className={calling ? p.verifyCalling : p.verify} data-testid="verify"
+            className={`${calling ? p.verifyCalling : p.verify} ${story ? p.renamed : ''}`} data-testid="verify"
+            // 눌러 둔 엔터로 시작과 건너뛰기를 되풀이하지 않는다
+            onKeyDown={(e) => { if (story && e.repeat && e.key === 'Enter') e.preventDefault() }}
             onClick={(e) => {
               if (!story) verify()
-              else if (!showing) perform(story)
+              // 이어서 누르는 중에는 다시 시작하지 않는다. 방금 뜬 결과가 사라진다
+              else if (!showing) {
+                if (e.detail > 1) return
+                started.current = e.timeStamp
+                perform(story)
               // 두 번 누르기의 둘째 누름으로 건너뛰지 않는다
-              else if (e.detail < 2) skip()
+              } else if (e.detail < 2 || e.timeStamp - started.current > DOUBLE) skip()
             }}
           >
             {!story ? '검증' : showing ? '건너뛰기' : '해보기'}

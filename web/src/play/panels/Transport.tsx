@@ -21,7 +21,7 @@ function SoundKey() {
 /** 재생 버튼 줄. end 가 null 이면 끝이 없는 실행이다. sound 면 소리 버튼을 붙인다. */
 export function Transport({ playhead, end, sound = false }: { playhead: Playhead; end: number | null; sound?: boolean }) {
   const playing = useSyncExternalStore(playhead.subscribe, () => playhead.playing)
-  const speed = useSyncExternalStore(playhead.subscribe, () => playhead.speed)
+  const speed = useSyncExternalStore(playhead.subscribe, () => playhead.rate)
   const tick = useSyncExternalStore(playhead.subscribe, () => playhead.tick)
   return (
     <div className={sound ? `${s.transport} ${s.transportFull}` : s.transport}>

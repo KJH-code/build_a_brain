@@ -3,7 +3,7 @@ import type { Circuit } from '../core/types.ts'
 import { type Playhead, STILL } from './logic/playhead.ts'
 import type { Workbench } from './useWorkbench.ts'
 
-/** 공연의 빠르기(배속). 1초에 6틱이다 */
+/** 공연을 시작하는 가장 느린 빠르기(배속). 1초에 6틱이다 */
 const PACE = 2
 
 export interface Show {
@@ -39,16 +39,17 @@ export function usePerformance({ playhead, store, onCase, onFinish }: Options) {
       if (index < show.stops.length - 1) {
         index += 1
         toCase(index)
-        playhead.perform(PACE)
+        playhead.perform(pace)
       } else {
         playhead.seek(stop)
         finish()
       }
     }
-    const offPaint = playhead.onPaint(look)
+    // 멈출 틱의 그림과 소리가 다 나온 뒤에 넘어간다
+    const offPaint = playhead.onPainted(look)
     const offStore = store.subscribe(() => { if (store.get().circuit !== show.circuit) playhead.pause() })
     toCase(0)
-    playhead.perform(PACE)
+    playhead.perform(Math.max(playhead.speed, PACE))
     return () => {
       offPaint()
       offStore()

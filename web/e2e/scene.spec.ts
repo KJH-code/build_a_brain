@@ -70,6 +70,53 @@ test('두 번 누르기로는 건너뛰지 않는다', async ({ page }) => {
   await expect(button(page)).toHaveText('건너뛰기')
 })
 
+test('건너뛰기를 두 번 눌러도 결과가 남는다. 다시 시작하지 않는다', async ({ page }) => {
+  await openSolved(page)
+  await button(page).click()
+  await page.waitForTimeout(600)
+  await button(page).dblclick()
+  await expect(cleared(page)).toBeVisible()
+  await expect(button(page)).toHaveText('해보기')
+  await stopped(page)
+})
+
+test('쉬지 않고 이어 눌러도 건너뛰어지고 결과가 남는다', async ({ page }) => {
+  test.skip(isTouch(), '마우스로 누를 때만 본다')
+  await openSolved(page)
+  const { x, y, width, height } = (await button(page).boundingBox())!
+  await page.mouse.move(x + width / 2, y + height / 2)
+  for (let i = 1; i <= 6; i++) {
+    await page.mouse.down({ clickCount: i })
+    await page.mouse.up({ clickCount: i })
+    await page.waitForTimeout(200)
+  }
+  await expect(cleared(page)).toBeVisible()
+  await stopped(page)
+})
+
+test('엔터를 누르고 있어도 한 번만 시작한다', async ({ page }) => {
+  await openSolved(page)
+  await button(page).focus()
+  for (let i = 0; i < 4; i++) await page.keyboard.down('Enter')
+  await expect(button(page)).toHaveText('건너뛰기')
+  await page.keyboard.up('Enter')
+  await page.keyboard.press('Enter')
+  await expect(cleared(page)).toBeVisible()
+})
+
+test('공연 중에는 속도 칸이 지금 속도를 보이고, 바꾸면 그대로 따른다', async ({ page }) => {
+  await openLevel(page, '1-3')
+  const speed = page.getByRole('combobox', { name: '속도' })
+  await expect(speed).toHaveValue('1')
+  await button(page).click()
+  await expect(speed).toHaveValue('2')
+  await speed.selectOption('1')
+  await expect(speed).toHaveValue('1')
+  await expect(button(page)).toHaveText('건너뛰기')
+  await button(page).click()
+  await expect(speed).toHaveValue('1')
+})
+
 test('공연 중에 회로를 고치면 멈추고 결과가 없다', async ({ page }) => {
   await openLevel(page, '1-3')
   await pickTool(page, 'seed')

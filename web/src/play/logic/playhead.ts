@@ -30,11 +30,12 @@ export class Playhead {
   speed = 1
   /** 지금 틱에 온 까닭. 재생으로 흘러왔거나, 한 틱 앞으로 왔거나, 건너뛰었다 */
   cause: 'play' | 'step' | 'seek' = 'seek'
-  /** 공연 중의 가장 느린 속도. 0 이면 공연이 아니다. 사람이 커서를 건드리면 0 으로 돌아간다 */
+  /** 공연의 속도. 0 이면 공연이 아니다. 사람이 커서를 건드리면 0 으로 돌아간다 */
   pace = 0
   private reel: Reel
   private readonly listeners = new Set<() => void>()
   private readonly painters = new Set<() => void>()
+  private readonly followers = new Set<() => void>()
 
   constructor(reel: Reel) {
     this.reel = reel
@@ -52,10 +53,24 @@ export class Playhead {
     return () => { this.painters.delete(painter) }
   }
 
+  /** 그 프레임을 모두 그린 뒤에 부를 함수. 여기서 커서를 옮겨도 그리기 함수가 틱을 놓치지 않는다 */
+  readonly onPainted = (follower: () => void): (() => void) => {
+    this.followers.add(follower)
+    return () => { this.followers.delete(follower) }
+  }
+
   readonly emit = (): void => {
     this.listeners.forEach((f) => f())
-    this.painters.forEach((f) => f())
+    this.paint()
   }
+
+  private paint(): void {
+    this.painters.forEach((f) => f())
+    this.followers.forEach((f) => f())
+  }
+
+  /** 지금 흐르는 속도. 공연이면 공연의 속도다 */
+  get rate(): number { return this.pace || this.speed }
 
   get range(): Reel { return this.reel }
 
@@ -109,7 +124,7 @@ export class Playhead {
     this.play()
   }
 
-  /** 공연: 처음부터 적어도 pace 의 속도로 재생한다. 고른 속도(speed)는 그대로 둔다 */
+  /** 공연: 처음부터 pace 의 속도로 재생한다. 고른 속도(speed)는 그대로 둔다 */
   perform(pace: number): void {
     this.tick = this.reel.first
     this.phase = STILL
@@ -119,15 +134,17 @@ export class Playhead {
     this.emit()
   }
 
+  /** 공연 중에 고르면 공연도 그 속도로 이어진다 */
   setSpeed(speed: number): void {
     this.speed = speed
+    if (this.pace > 0) this.pace = speed
     this.emit()
   }
 
   /** 재생 중에 ms 만큼 시간이 흘렀다 */
   frame(ms: number): void {
     if (!this.playing) return
-    const next = advance(this.phase, ms, Math.max(this.speed, this.pace))
+    const next = advance(this.phase, ms, this.rate)
     this.phase = next.phase
     if (next.ticks > 0) this.cause = 'play'
     for (let i = 0; i < next.ticks; i++) {
@@ -144,6 +161,6 @@ export class Playhead {
       }
     }
     if (next.ticks > 0) this.emit()
-    else this.painters.forEach((f) => f())
+    else this.paint()
   }
 }
