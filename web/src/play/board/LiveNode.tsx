@@ -18,10 +18,7 @@ export const LiveNode = memo(function LiveNode({ node, flipped, rec, playhead }:
       {/* 손맛을 넣은 판에서는 Motion 이 이 묶음을 몸통과 함께 움직인다. 글자는 가만히 있다 */}
       <g>
         {(node.kind === 'neuron' || node.kind === 'tonic') && lit && (
-          <>
-            <circle className={s.fired} r={11} />
-            {node.seed > 0 && <text className={s.seedLit} y={4}>{node.seed}</text>}
-          </>
+          <circle className={s.fired} r={11} />
         )}
         {node.kind === 'input' && (
           <>
@@ -37,6 +34,7 @@ export const LiveNode = memo(function LiveNode({ node, flipped, rec, playhead }:
           bits[i] === '1' && <circle key={`${x},${y}`} className={s.fired} cx={x} cy={y} r={6} />
         ))}
       </g>
+      {node.kind === 'neuron' && lit && node.seed > 0 && <text className={s.seedLit} y={4}>{node.seed}</text>}
       {(node.kind === 'neuron' || node.kind === 'tonic') && text && <text className={s.potential} x={24} y={30}>{text}</text>}
       {node.kind === 'output' && <text className={lit ? s.countLit : s.count} y={5} data-count={text}>{text}</text>}
       {node.kind === 'delay' && text && <text className={s.potential} x={24} y={-16}>{text}</text>}

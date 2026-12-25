@@ -154,6 +154,7 @@
 .spikeStop { fill: var(--plate); stroke: var(--spike); stroke-width: 2.5; }
 .fired { fill: var(--spike); }
 .burstRing { fill: none; stroke: var(--spike); }
+.pinch { fill: none; stroke: var(--inhibit); }
 .waiting { fill: none; stroke: var(--spike); stroke-width: 2.5; stroke-dasharray: 4 3; }
 
 /* 조작 표시 */

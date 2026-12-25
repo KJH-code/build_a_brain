@@ -78,6 +78,25 @@ function tap(context: BaseAudioContext, out: AudioNode, { hz, q = 1, gain, fade,
   source.stop(at + fade)
 }
 
+/** 바람을 가르는 소리. 잡음의 높이가 미끄러진다 */
+function whoosh(context: BaseAudioContext, out: AudioNode, { from, to, q = 1.2, gain, attack, fade, at }: {
+  from: number; to: number; q?: number; gain: number; attack: number; fade: number; at: number
+}): void {
+  const buffer = new AudioBuffer({ length: NOISE.length, sampleRate: context.sampleRate })
+  buffer.copyToChannel(NOISE, 0)
+  const source = new AudioBufferSourceNode(context, { buffer, loop: true })
+  const filter = new BiquadFilterNode(context, { type: 'bandpass', frequency: from, Q: q })
+  filter.frequency.setValueAtTime(from, at)
+  filter.frequency.exponentialRampToValueAtTime(to, at + attack + fade)
+  const env = new GainNode(context, { gain: 0 })
+  env.gain.setValueAtTime(0, at)
+  env.gain.linearRampToValueAtTime(gain, at + attack)
+  env.gain.exponentialRampToValueAtTime(0.0008, at + attack + fade)
+  source.connect(filter).connect(env).connect(out)
+  source.start(at)
+  source.stop(at + attack + fade)
+}
+
 /** 나무 건반: 밑음에 네 배 높은 배음과 두드리는 소리가 잠깐 얹힌다. 높을수록 작고 짧다 */
 function bar(context: BaseAudioContext, out: AudioNode, hz: number, gain: number, at: number, long = 1): void {
   const high = Math.min(1, C4 / hz + 0.35)
@@ -158,18 +177,79 @@ const RECIPES: Record<SoundName, (c: BaseAudioContext, out: AudioNode, at: numbe
     thump(at + 0.14, 0.32)
     return 0.34
   },
-  // 아직 제 음색이 없는 소리
-  turn: (c, out, at) => RECIPES.blink(c, out, at, 0),
-  strain: (c, out, at) => RECIPES.blink(c, out, at, 0),
-  tongue: (c, out, at) => RECIPES.blink(c, out, at, 0),
-  hide: (c, out, at) => RECIPES.blink(c, out, at, 0),
-  kick: (c, out, at) => RECIPES.slap(c, out, at, 0),
-  grip: (c, out, at) => RECIPES.slap(c, out, at, 0),
-  release: (c, out, at) => RECIPES.blink(c, out, at, 0),
-  throw: (c, out, at) => RECIPES.blink(c, out, at, 0),
-  drop: (c, out, at) => RECIPES.slap(c, out, at, 0),
-  seed: (c, out, at) => RECIPES.blink(c, out, at, 0),
-  empty: (c, out, at) => RECIPES.blink(c, out, at, 0),
+  // 고개를 돌리는 휙
+  turn(c, out, at) {
+    whoosh(c, out, { from: 420, to: 1500, gain: 1.1, attack: 0.05, fade: 0.13, at })
+    tone(c, out, { from: 250, to: 390, glide: 0.12, gain: 0.2, attack: 0.03, fade: 0.13, at })
+    return 0.19
+  },
+  // 힘줄이 당기는 낮은 소리. 틱마다 나도 배경에 머문다
+  strain(c, out, at) {
+    tone(c, out, { from: 165, to: 185, glide: 0.06, gain: 0.1, attack: 0.015, fade: 0.08, at })
+    tap(c, out, { hz: 420, q: 2, gain: 0.12, fade: 0.05, at })
+    return 0.11
+  },
+  // 낼름 나갔다가 찰싹 붙는다
+  tongue(c, out, at) {
+    tone(c, out, { from: 320, to: 880, glide: 0.05, gain: 0.3, attack: 0.008, fade: 0.06, at })
+    tap(c, out, { hz: 1900, q: 0.7, gain: 1.1, fade: 0.035, at: at + 0.065 })
+    tone(c, out, { from: 620, to: 260, glide: 0.03, gain: 0.35, fade: 0.05, at: at + 0.065 })
+    return 0.14
+  },
+  // 담요 속으로 푹
+  hide(c, out, at) {
+    whoosh(c, out, { from: 700, to: 220, q: 0.7, gain: 0.7, attack: 0.02, fade: 0.17, at })
+    tone(c, out, { from: 210, to: 95, glide: 0.09, gain: 0.45, attack: 0.012, fade: 0.15, at: at + 0.03 })
+    return 0.21
+  },
+  // 폭신한 발차기
+  kick(c, out, at) {
+    tone(c, out, { from: 260, to: 90, glide: 0.06, gain: 0.6, attack: 0.004, fade: 0.12, at })
+    tap(c, out, { hz: 650, q: 0.6, gain: 0.8, fade: 0.05, at })
+    return 0.14
+  },
+  // 꼭 쥐는 작은 소리. 틱마다 난다
+  grip(c, out, at) {
+    tone(c, out, { from: 290, to: 340, glide: 0.04, gain: 0.12, attack: 0.008, fade: 0.06, at })
+    tap(c, out, { hz: 1100, q: 1.5, gain: 0.14, fade: 0.025, at })
+    return 0.08
+  },
+  // 톡 놓고 떠오른다
+  release(c, out, at) {
+    tap(c, out, { hz: 1500, gain: 0.5, fade: 0.02, at })
+    tone(c, out, { from: 390, to: 780, glide: 0.15, gain: 0.3, attack: 0.01, fade: 0.2, at: at + 0.01 })
+    return 0.24
+  },
+  // 가볍게 던지는 휙
+  throw(c, out, at) {
+    whoosh(c, out, { from: 800, to: 2300, gain: 0.75, attack: 0.03, fade: 0.08, at })
+    tone(c, out, { from: 440, to: 660, glide: 0.07, gain: 0.2, attack: 0.01, fade: 0.09, at })
+    return 0.12
+  },
+  // 통 떨어져 한 번 작게 튄다
+  drop(c, out, at) {
+    const bounce = (when: number, gain: number) => {
+      tone(c, out, { from: 400, to: 210, glide: 0.04, gain, attack: 0.002, fade: 0.09, at: when })
+      tap(c, out, { hz: 900, gain: gain * 0.7, fade: 0.02, at: when })
+    }
+    bounce(at, 0.55)
+    bounce(at + 0.13, 0.2)
+    return 0.24
+  },
+  // 톡 떨어지는 씨앗. 이어지면 한 음씩 올라간다
+  seed(c, out, at, step) {
+    const hz = pitchOf(step + 5)
+    tone(c, out, { from: hz, gain: 0.3, fade: 0.11, at })
+    tone(c, out, { from: hz * 2.76, gain: 0.05, fade: 0.03, at })
+    tap(c, out, { hz: 2600, gain: 0.35, fade: 0.012, at })
+    return 0.13
+  },
+  // 빈 볼에서 나는 뽁
+  empty(c, out, at) {
+    tone(c, out, { from: 260, to: 700, glide: 0.045, gain: 0.42, attack: 0.006, fade: 0.06, at })
+    tap(c, out, { hz: 1200, q: 2, gain: 0.35, fade: 0.015, at: at + 0.045 })
+    return 0.08
+  },
   miss(c, out, at) {
     tone(c, out, { from: 220, to: 175, glide: 0.24, gain: 0.34, attack: 0.02, fade: 0.32, at })
     tone(c, out, { from: 440, to: 350, glide: 0.24, gain: 0.07, attack: 0.02, fade: 0.2, at })

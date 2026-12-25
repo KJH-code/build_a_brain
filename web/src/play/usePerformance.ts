@@ -1,15 +1,13 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import type { Circuit } from '../core/types.ts'
 import { type Playhead, STILL } from './logic/playhead.ts'
+import { type Cue, plan } from './logic/tempo.ts'
 import type { Workbench } from './useWorkbench.ts'
-
-/** 공연을 시작하는 가장 느린 빠르기(배속). 1초에 6틱이다 */
-const PACE = 2
 
 export interface Show {
   circuit: Circuit
-  /** 차례로 보여줄 케이스마다 멈출 틱. 실패한 케이스가 있으면 그것이 마지막이다 */
-  stops: number[]
+  /** 차례로 보여줄 케이스. 실패한 케이스가 있으면 그것이 마지막이다 */
+  cues: Cue[]
 }
 
 interface Options {
@@ -30,16 +28,18 @@ export function usePerformance({ playhead, store, onCase, onFinish }: Options) {
   useEffect(() => {
     if (!show) return
     let index = 0
+    // 고른 속도가 더 빠르면 그 속도로 본다
+    const tempos = plan(show.cues).map((tempo) => (tick: number) => Math.max(playhead.speed, tempo(tick)))
     const look = () => {
       const { tick, phase, pace } = playhead
       // 사람이 재생 버튼이나 타임라인을 만졌다
       if (pace === 0) return setShow(null)
-      const stop = show.stops[index]
+      const stop = show.cues[index].stop
       if (tick < stop || (tick === stop && phase < STILL)) return
-      if (index < show.stops.length - 1) {
+      if (index < show.cues.length - 1) {
         index += 1
         toCase(index)
-        playhead.perform(pace)
+        playhead.perform(playhead.chosen ?? tempos[index])
       } else {
         playhead.seek(stop)
         finish()
@@ -49,7 +49,7 @@ export function usePerformance({ playhead, store, onCase, onFinish }: Options) {
     const offPaint = playhead.onPainted(look)
     const offStore = store.subscribe(() => { if (store.get().circuit !== show.circuit) playhead.pause() })
     toCase(0)
-    playhead.perform(Math.max(playhead.speed, PACE))
+    playhead.perform(tempos[0])
     return () => {
       offPaint()
       offStore()
@@ -59,8 +59,8 @@ export function usePerformance({ playhead, store, onCase, onFinish }: Options) {
   /** 바로 마지막 장면으로 간다 */
   const skip = () => {
     if (!show) return
-    onCase(show.stops.length - 1)
-    playhead.seek(show.stops.at(-1)!)
+    onCase(show.cues.length - 1)
+    playhead.seek(show.cues.at(-1)!.stop)
   }
 
   return { showing: show !== null, start: setShow, skip }

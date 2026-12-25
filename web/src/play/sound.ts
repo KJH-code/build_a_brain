@@ -8,6 +8,18 @@ const MAX_VOICES = 8
 /** 소리 장치가 이보다 늦게 깨어나면 지난 소리는 내지 않는다 (ms) */
 const LATE = 250
 
+/** 같은 소리가 다시 날 수 있을 때까지의 간격 (초). 빠른 재생에서 겹쳐 웅웅거리지 않게 한다 */
+const GAPS: Partial<Record<SoundName, number>> = {
+  fire: 0.045, beat: 0.12, blink: 0.08, slap: 0.08, turn: 0.12, strain: 0.11, tongue: 0.1, hide: 0.15, kick: 0.09,
+  grip: 0.11, release: 0.12, throw: 0.09, drop: 0.12, seed: 0.06, empty: 0.09,
+}
+/** 한 틱에 함께 낸 소리는 이만큼 안에 모인다. 화음은 줄이지 않는다 */
+const TOGETHER = 0.004
+/** 씨앗이 이 안에 이어지면 한 음 위로 간다 (초) */
+const RUN = 0.7
+/** 씨앗이 올라가는 음의 수. 다 오르면 처음으로 돌아간다 */
+const RUN_STEPS = 6
+
 const listeners = new Set<() => void>()
 /** 아직 읽지 않았으면 null. 저장소를 쓸 수 없어도 이 값은 창이 닫힐 때까지 남는다 */
 let on: boolean | null = null
@@ -16,6 +28,9 @@ let touched = false
 let broken = false
 let audio: { context: AudioContext; master: AudioNode } | null = null
 let voices: Voice[] = []
+/** 소리마다 마지막으로 난 때 */
+const lastAt = new Map<SoundName, number>()
+let run = 0
 
 export function soundOn(): boolean {
   if (on === null) {
@@ -93,6 +108,15 @@ export function armSound(): () => void {
 
 function start({ context, master }: NonNullable<typeof audio>, name: SoundName, step: number): void {
   const now = context.currentTime
+  const since = now - (lastAt.get(name) ?? -Infinity)
+  if (since > TOGETHER) {
+    if (since < (GAPS[name] ?? 0)) return
+    lastAt.set(name, now)
+  }
+  if (name === 'seed') {
+    run = since < RUN ? (run + 1) % RUN_STEPS : 0
+    step = run
+  }
   voices = voices.filter((v) => v.end > now)
   while (voices.length >= MAX_VOICES) voices.shift()!.stop()
   voices.push(startVoice(context, master, name, step, now))

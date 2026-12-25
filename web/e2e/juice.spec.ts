@@ -44,7 +44,7 @@ async function watchPlay(page: Page): Promise<{ moved: boolean; bent: boolean; r
     const look = () => {
       saw.moved ||= document.querySelector('[data-node-id] > g[transform], [data-live-id] > g[transform]') !== null
       saw.bent ||= line() !== straight
-      saw.rings ||= document.querySelector('[class*="burstRing"]') !== null
+      saw.rings ||= !!document.querySelector('[class*="burstRing"]')?.getAttribute('d')
       if (performance.now() - from > 1300) done(saw)
       else requestAnimationFrame(look)
     }
@@ -52,7 +52,7 @@ async function watchPlay(page: Page): Promise<{ moved: boolean; bent: boolean; r
   }))
 }
 
-test('소리 버튼은 1장에만 있고, 고른 값이 새로고침 뒤에도 남는다', async ({ page }) => {
+test('소리 버튼은 자유 편집에 없고, 고른 값이 새로고침 뒤에도 남는다', async ({ page }) => {
   await openLevel(page, '1-1')
   await expect(soundKey(page)).toHaveAttribute('aria-pressed', 'true')
   const box = (await soundKey(page).boundingBox())!
@@ -67,9 +67,6 @@ test('소리 버튼은 1장에만 있고, 고른 값이 새로고침 뒤에도 �
   await soundKey(page).click()
   await page.reload()
   await expect(soundKey(page)).toHaveAttribute('aria-pressed', 'true')
-  await openLevel(page, '2-1')
-  await expect(page.getByTestId('tick')).toBeVisible()
-  await expect(soundKey(page)).toHaveCount(0)
   await openSandbox(page)
   await expect(soundKey(page)).toHaveCount(0)
 })
@@ -166,7 +163,7 @@ test('쉬지 않고 놓고 잇고 지우고 되돌려도 수가 맞다', async (
   await expect(page.locator('[data-node-id] > g[transform]')).toHaveCount(0)
 })
 
-test('1장에서는 부품이 튀고, 저장된 회로를 열 때는 튀지 않는다', async ({ page }) => {
+test('레벨에서는 부품이 튀고, 저장된 회로를 열 때는 튀지 않는다', async ({ page }) => {
   await openLevel(page, '1-1')
   await tapCell(page, 2, 1)
   await wireNodes(page, 'eye', 'lid')
@@ -195,14 +192,7 @@ test('움직임 줄이기면 애니메이션이 없다', async ({ page }) => {
   expect(tones).toBeGreaterThan(0)
 })
 
-test('2장과 자유 편집에는 새 움직임과 소리가 없다', async ({ page }) => {
-  await openLevel(page, '2-1')
-  await wireNodes(page, 'eye', 'turn')
-  await tapCell(page, 3, 0)
-  await expect(wires(page)).toHaveCount(1)
-  expect(await watchPlay(page)).toEqual({ moved: false, bent: false, rings: false })
-  expect(await seen(page)).toEqual({ animations: 0, contexts: 0, tones: 0 })
-
+test('자유 편집에는 새 움직임과 소리가 없다', async ({ page }) => {
   await openSandbox(page)
   await page.reload()
   await pickTool(page, 'tonic')

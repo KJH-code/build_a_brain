@@ -1,7 +1,7 @@
-import type { Circuit, CircuitNode, NodeKind, Wire } from '../../core/types.ts'
+import type { Circuit, CircuitNode, InPort, NodeKind, Wire } from '../../core/types.ts'
 import { CELL, type Curve, type Pt, center, pointOn, unit } from './geometry.ts'
 import type { Playhead } from './playhead.ts'
-import type { Recording } from './recording.ts'
+import { type Recording, activeWires } from './recording.ts'
 import { wireKey } from './wires.ts'
 
 /*
@@ -78,6 +78,46 @@ export function firesAt(rec: Recording, node: CircuitNode, t: number): boolean {
   const at = (id: number | undefined) => (id === undefined ? -1 : rec.slot.get(id) ?? -1)
   if (node.kind === 'output') return frame.recv[at(map.all[0])] > 0
   return Object.values(map.out).some((id) => frame.fired[at(id)] === true)
+}
+
+/** 억제가 흥분을 지운 자리. 여럿이 드나드는 부품은 단자마다 따로다 */
+export interface Hush { node: CircuitNode; port: InPort }
+
+/**
+ * 이 틱에 억제가 흥분을 지워 발화하지 못한 자리들.
+ * 지울 것이 없던 억제와, 지우고도 남아 발화한 것은 넣지 않는다.
+ */
+export function hushedAt(rec: Recording, circuit: Circuit, t: number): Hush[] {
+  if (t < 0 || t < rec.first || t > rec.last) return []
+  const before = rec.frame(t - 1)
+  const now = rec.frame(t)
+  const nodes = new Map(circuit.nodes.map((n) => [n.id, n]))
+  const seen = new Map<number, { hush: Hush; go: boolean; stop: boolean }>()
+  for (const i of activeWires(rec, circuit, t - 1)) {
+    const { dst, dstPort, w } = circuit.wires[i]
+    const prim = rec.map.get(dst)?.in[dstPort]
+    const slot = prim === undefined ? undefined : rec.slot.get(prim)
+    const node = nodes.get(dst)
+    if (slot === undefined || !node) continue
+    const at = seen.get(slot) ?? { hush: { node, port: dstPort }, go: before.pot[slot] > 0, stop: false }
+    if (w === 1) at.go = true
+    else at.stop = true
+    seen.set(slot, at)
+  }
+  return [...seen].filter(([slot, { go, stop }]) => go && stop && !now.fired[slot] && now.recv[slot] <= 0).map(([, { hush }]) => hush)
+}
+
+/** 억제에 눌린 흥분이 조여드는 정도. size 는 1에서 0으로 작아지고, 다 꺼졌으면 null */
+export function pinchAt(phase: number): { size: number; fade: number } | null {
+  const t = clamp01(phase) / 0.62
+  if (t >= 1) return null
+  return { size: 1 - t * t * (3 - 2 * t), fade: Math.min(1, (1 - t) * 2.5) }
+}
+
+/** 억제를 받은 몸통이 움츠린 정도. 금방 0으로 돌아온다 */
+export function flinch(phase: number): number {
+  const p = clamp01(phase) / 0.62
+  return p >= 1 ? 0 : Math.sin(Math.PI * Math.sqrt(p))
 }
 
 // ---------- 스파이크 ----------
@@ -197,12 +237,12 @@ const CHORD = 3
  */
 export function notesAt(
   rec: Recording, circuit: Circuit, cols: number, rows: number,
-  { tick, speed, cause }: Pick<Playhead, 'tick' | 'speed' | 'cause'>,
+  { tick, rate, cause }: Pick<Playhead, 'tick' | 'rate' | 'cause'>,
 ): number[] {
   if (cause === 'seek' || tick < 0) return []
   const heard = circuit.nodes.filter((n) => n.kind !== 'output' && firesAt(rec, n, tick))
   const steps = [...new Set(heard.map((n) => stepOf(n, cols, rows)))].sort((a, b) => a - b)
-  if (speed > 4) return steps.slice(-1)
+  if (rate > 4) return steps.slice(-1)
   if (steps.length <= CHORD) return steps
   return [steps[0], steps[Math.floor(steps.length / 2)], steps[steps.length - 1]]
 }

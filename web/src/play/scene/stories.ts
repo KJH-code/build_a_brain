@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import type { Cue } from '../logic/tempo.ts'
 import type { SoundName } from '../sound.ts'
 import type { Acts, Ending } from './acts.ts'
 import { chapter1 } from './chapter1.ts'
@@ -31,11 +32,22 @@ export const STORIES: Record<string, Story> = { ...chapter1, ...chapter2, ...cha
 /** 신호가 하나도 없는 케이스를 보여주는 길이. 공연에서 1초쯤이다 */
 const QUIET = 5
 
+/** 신호가 들어오고 나간 틱 */
+const beatsOf = ({ inputs, outputs }: Acts): number[] => (
+  [...Object.values(inputs).flat(), ...Object.values(outputs).flat().map(({ t }) => t)]
+)
+
 /** 공연에서 멈출 틱. 나쁜 결말은 그 자리에서, 좋은 결말은 마지막 신호의 움직임이 끝난 뒤에 멈춘다 */
 export function curtain(acts: Acts, finish: Ending): number {
   if (!finish.ok) return finish.tick
-  const ticks = [...Object.values(acts.inputs).flat(), ...Object.values(acts.outputs).flat().map(({ t }) => t)]
+  const ticks = beatsOf(acts)
   return Math.min(acts.end, ticks.length === 0 ? QUIET : Math.max(...ticks) + 2)
+}
+
+/** 공연에서 케이스 하나를 보여주는 법 */
+export function cueOf(acts: Acts, finish: Ending): Cue {
+  const stop = curtain(acts, finish)
+  return { stop, beats: beatsOf(acts), turn: finish.ok ? stop : finish.fall ?? finish.tick }
 }
 
 export const storyOf = (levelId: string): Story | null => STORIES[levelId] ?? null

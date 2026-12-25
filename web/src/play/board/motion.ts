@@ -1,8 +1,9 @@
 import type { Circuit } from '../../core/types.ts'
 import {
-  type Rail, changeOf, drawnAt, firesAt, forceAt, poseOf, railAt, railOf, ringAt, ripple, settleAt, travel, twangAt,
+  type Hush, type Rail, changeOf, drawnAt, firesAt, flinch, forceAt, hushedAt, pinchAt, poseOf, railAt, railOf, ringAt,
+  ripple, settleAt, travel, twangAt,
 } from '../logic/feel.ts'
-import { type Pt, R, center } from '../logic/geometry.ts'
+import { type Pt, R, center, portAt } from '../logic/geometry.ts'
 import { type Playhead, STILL } from '../logic/playhead.ts'
 import { type Recording, activeWires } from '../logic/recording.ts'
 import { type WireShape, wireKey } from '../logic/wires.ts'
@@ -24,6 +25,8 @@ interface Scene { circuit: Circuit; shapes: readonly WireShape[]; rec: Recording
 /** 손에 답하는 움직임의 길이 (ms). 모두 0.3초 안에 끝난다 */
 const POP_MS = 250
 const LINK_MS = 300
+/** 여럿이 차례로 튈 때 하나가 튀는 길이 */
+const MANY_MS = 190
 const TWANG_MS = 240
 const LEAVE_MS = 170
 /** 신호가 이보다 많이 다니면 선은 출렁이지 않는다. 어차피 눈에 띄지 않고 느려지기만 한다 */
@@ -78,10 +81,18 @@ function tailPath(points: readonly Pt[], sides: readonly Pt[], half: number): st
   return `M${edge(1).join('L')}L${edge(-1).reverse().join('L')}Z`
 }
 
+/** 앞뒤로 늘어난 점. 꼬리와 같은 쪽으로 돌아야 겹친 자리에 구멍이 나지 않는다 */
+function dotPath({ x, y }: Pt, side: Pt, long: number, wide: number): string {
+  const [dx, dy] = [-side.y * long, side.x * long]
+  const arc = `A${n1(long)} ${n1(wide)} ${n1(degrees(side))} 1 1 `
+  return `M${n1(x - dx)} ${n1(y - dy)}${arc}${n1(x + dx)} ${n1(y + dy)}${arc}${n1(x - dx)} ${n1(y - dy)}Z`
+}
+const UP: Pt = { x: 0, y: -1 }
+const circlePath = (c: Pt, r: number) => dotPath(c, UP, r, r)
+
 const degrees = (side: Pt) => (Math.atan2(side.x, -side.y) * 180) / Math.PI
 
 interface Touch { kind: 'draw' | 'twang'; from: number }
-interface Spike { box: SVGGElement; tail: SVGPathElement; dot: SVGCircleElement }
 
 /**
  * 손맛을 넣은 판의 움직임. 프레임마다 요소를 직접 옮기고 React 는 거치지 않는다.
@@ -100,17 +111,32 @@ export class Motion {
   /** 제 모양에서 벗어나 있는 선 */
   private readonly bent = new Set<Element>()
   private readonly poses = new Map<Element, string>()
-  private readonly spikes: Spike[] = []
-  private readonly rings: SVGCircleElement[] = []
+  private readonly bodies: { body: Element; live: Element }[] = []
+  // 같은 모양은 몇 개든 한 획에 담는다. 요소가 수십 개면 배치와 칠하기가 느려진다
+  private readonly spikes: SVGPathElement
+  private readonly stops: SVGPathElement
+  private readonly rings: SVGPathElement
+  private readonly pinches: SVGPathElement
   private shownTick = NaN
   private active: number[] = []
   private fired: boolean[] = []
   private next: boolean[] = []
+  private hushes: (Hush & { at: Pt })[] = []
   private request = 0
 
   constructor(layers: Layers, playhead: Playhead) {
     this.layers = layers
     this.playhead = playhead
+    const add = (layer: SVGGElement, name: string) => {
+      const path = make('path')
+      path.setAttribute('class', name)
+      layer.append(path)
+      return path
+    }
+    this.rings = add(layers.rings, s.burstRing)
+    this.pinches = add(layers.rings, s.pinch)
+    this.spikes = add(layers.spikes, s.spike)
+    this.stops = add(layers.spikes, s.spikeStop)
   }
 
   /** 새로 그려진 회로를 받는다. 앞 회로와 달라진 것이 손에 답한다. 처음 받은 회로는 조용히 놓인다 */
@@ -125,6 +151,10 @@ export class Motion {
       this.keys = circuit.wires.map(wireKey)
       this.wireEls = new Map(this.keys.map((key, i) => [key, this.layers.wires.children[i]]))
       this.nodeEls = new Map(circuit.nodes.map((n, i) => [n.id, this.layers.nodes.children[i]]))
+      this.bodies.length = 0
+      circuit.nodes.forEach((_, i) => this.bodies.push({
+        body: this.layers.nodes.children[i].firstElementChild!, live: this.layers.live.children[i].firstElementChild!,
+      }))
       if (before) this.answer(before, scene, oldWires, oldNodes)
     }
     if (before?.shapes !== shapes) {
@@ -166,7 +196,17 @@ export class Motion {
     const change = changeOf(before.circuit, circuit)
     const now = performance.now()
     const born = new Set(change.born)
-    for (const id of change.born) this.body(id)?.animate(POP, POP_MS)
+    // 한꺼번에 붙인 것은 왼쪽부터 차례로 튄다. 모두 합쳐도 0.3초 안이다
+    const order = change.born.length > 3 ? circuit.nodes.filter((n) => born.has(n.id)).sort((a, b) => a.gx - b.gx || a.gy - b.gy) : []
+    const rank = new Map(order.map((n, i) => [n.id, i / (order.length - 1)]))
+    for (const id of change.born) {
+      const late = rank.get(id)
+      const when: KeyframeAnimationOptions = late === undefined ? { duration: POP_MS }
+        : { duration: MANY_MS, delay: late * (LINK_MS - MANY_MS), fill: 'backwards' }
+      this.body(id)?.animate(POP, when)
+      // 씨앗의 숫자는 몸통이 다 커질 무렵 나타난다
+      this.nodeEls.get(id)?.children[1]?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.25 }, { opacity: 1 }], when)
+    }
     for (const key of change.linked) this.touches.set(key, { kind: 'draw', from: now })
     for (const key of change.flipped) this.touches.set(key, { kind: 'twang', from: now })
     const linked = new Set(change.linked)
@@ -236,43 +276,63 @@ export class Motion {
   // ---------- 재생 ----------
 
   /** 틱이 바뀌었을 때만 기록을 읽는다 */
-  private read({ circuit, rec }: Scene): void {
+  private read({ circuit, rec, shapes }: Scene): void {
     const { tick } = this.playhead
     if (this.shownTick === tick) return
     this.shownTick = tick
     this.active = activeWires(rec, circuit, tick)
     this.fired = circuit.nodes.map((n) => firesAt(rec, n, tick))
     this.next = circuit.nodes.map((n) => firesAt(rec, n, tick + 1))
+    this.hushes = hushedAt(rec, circuit, tick).map(({ node, port }) => {
+      // 지연선과 기억은 선이 닿는 단자에서 꺼진다. 그 자리는 닿는 선의 방향과 상관없이 하나다
+      const wire = node.kind === 'delay' ? circuit.wires.findIndex((w) => w.dst === node.id) : -1
+      return { node, port, at: wire < 0 ? portAt(node, port, false) : shapes[wire].curve.p3 }
+    })
   }
 
   private paintNodes({ circuit }: Scene): void {
-    const { playing, phase, speed } = this.playhead
-    const force = forceAt(speed)
+    const { playing, phase, rate } = this.playhead
+    const force = forceAt(rate)
     const ring = playing ? ringAt(phase) : null
-    let used = 0
+    let rings = ''
     circuit.nodes.forEach((n, i) => {
+      const { body, live } = this.bodies[i]
       const fired = playing && this.fired[i]
-      const { x, sx, sy, dot } = poseOf(n.kind, fired, playing && this.next[i], phase, force)
-      this.pose(this.layers.nodes.children[i].firstElementChild!, x, sx, sy)
-      this.pose(this.layers.live.children[i].firstElementChild!, x, sx * dot, sy * dot)
+      const next = playing && this.next[i]
+      if (!fired && !next) {
+        this.pose(body, 0, 1, 1)
+        this.pose(live, 0, 1, 1)
+        return
+      }
+      const { x, sx, sy, dot } = poseOf(n.kind, fired, next, phase, force)
+      this.pose(body, x, sx, sy)
+      this.pose(live, x, sx * dot, sy * dot)
       if (!ring || !fired || (n.kind !== 'neuron' && n.kind !== 'tonic' && n.kind !== 'input')) return
-      const circle = (this.rings[used] ??= this.addRing())
-      used++
-      const c = center(n)
-      circle.style.display = ''
-      circle.setAttribute('cx', n1(c.x))
-      circle.setAttribute('cy', n1(c.y))
-      circle.setAttribute('r', n1(R + 6 + 24 * ring.reach * force))
-      circle.setAttribute('stroke-width', n1(4.5 * ring.fade * force))
+      rings += circlePath(center(n), R + 6 + 24 * ring.reach * force)
     })
-    for (let i = used; i < this.rings.length; i++) this.rings[i].style.display = 'none'
+    this.trace(this.rings, rings)
+    if (rings) this.rings.setAttribute('stroke-width', n1(4.5 * ring!.fade * force))
+    this.paintHushes(circuit, force)
   }
 
-  private addRing(): SVGCircleElement {
-    const circle = make('circle')
-    circle.setAttribute('class', s.burstRing)
-    this.layers.rings.append(circle)
-    return circle
+  /** 억제에 눌린 자리: 파란 고리가 조여들고 몸통이 움츠린다 */
+  private paintHushes(circuit: Circuit, force: number): void {
+    const { playing, phase } = this.playhead
+    const pinch = playing && this.hushes.length > 0 ? pinchAt(phase) : null
+    if (pinch) {
+      const k = 1 - 0.14 * flinch(phase) * force
+      for (const { node } of this.hushes) {
+        const i = circuit.nodes.indexOf(node)
+        if (!this.next[i] && (node.kind === 'neuron' || node.kind === 'output')) this.pose(this.bodies[i].body, 0, k, k)
+      }
+      this.pinches.setAttribute('stroke-width', n1(4 * pinch.fade))
+    }
+    this.trace(this.pinches, pinch ? this.hushes.map(({ at }) => circlePath(at, 6 + (R - 2) * pinch.size)).join('') : '')
+  }
+
+  /** 빈 획은 다시 쓰지 않는다 */
+  private trace(path: SVGPathElement, d: string): void {
+    if (d || path.getAttribute('d')) path.setAttribute('d', d)
   }
 
   private pose(el: Element, x: number, sx: number, sy: number): void {
@@ -300,9 +360,11 @@ export class Motion {
 
   private paintWires({ shapes }: Scene): void {
     const { playing } = this.playhead
+    const still = !playing || this.active.length === 0 || this.active.length > RIPPLES
+    if (still && this.touches.size === 0 && this.bent.size === 0) return
     const carrying = new Set(playing && this.active.length <= RIPPLES ? this.active : [])
     const pos = travel(this.playhead.phase)
-    const force = forceAt(this.playhead.speed)
+    const force = forceAt(this.playhead.rate)
     const now = performance.now()
     this.keys.forEach((key, i) => {
       const touch = this.touches.get(key)
@@ -336,25 +398,25 @@ export class Motion {
 
   private paintSpikes({ circuit, size }: Scene): void {
     const { playing, phase } = this.playhead
-    const force = forceAt(this.playhead.speed)
+    const force = forceAt(this.playhead.rate)
     const pos = playing ? travel(phase) : STILL
     const rippling = playing && this.active.length <= RIPPLES
-    const bends = rippling ? 6 : 3
-    this.active.forEach((wire, i) => {
-      const { box, tail, dot } = (this.spikes[i] ??= this.addSpike())
+    const bends = rippling ? 6 : 2
+    const stretch = playing ? 1.4 : 1
+    let full = ''
+    let hollow = ''
+    for (const wire of this.active) {
       const rail = this.rail(wire)
       const { at, side, along } = railAt(rail, pos)
       const rise = rippling ? ripple(0, pos, rail.length) * force : 0
       const stop = circuit.wires[wire].w === -1
-      box.style.display = ''
+      const head = dotPath({ x: at.x + side.x * rise, y: at.y + side.y * rise }, side, size * stretch, size / Math.sqrt(stretch))
       // 막는 신호는 속이 빈 점이다
-      dot.setAttribute('class', stop ? s.spikeStop : s.spike)
-      dot.setAttribute('r', String(size))
-      const stretch = playing ? 1.4 : 1
-      dot.setAttribute('transform', `translate(${n1(at.x + side.x * rise)} ${n1(at.y + side.y * rise)}) rotate(${n1(degrees(side))}) scale(${stretch} ${n3(1 / Math.sqrt(stretch))})`)
+      if (stop) hollow += head
+      else full += head
       // 꼬리는 출발점을 넘어가지 않는다
       const long = Math.min(along, size * 6)
-      if (!playing || long < size) return tail.setAttribute('d', '')
+      if (!playing || long < size) continue
       const back = Math.max(0, pos - long / rail.length)
       const spots = Array.from({ length: bends + 1 }, (_, k) => railAt(rail, back + ((pos - back) * k) / bends))
       const points = spots.map((spot) => {
@@ -362,18 +424,12 @@ export class Motion {
         const lift = ripple(spot.along - along, pos, rail.length) * force
         return { x: spot.at.x + spot.side.x * lift, y: spot.at.y + spot.side.y * lift }
       })
-      tail.setAttribute('d', tailPath(points, spots.map((spot) => spot.side), size * (stop ? 0.5 : 0.85)))
-    })
-    for (let i = this.active.length; i < this.spikes.length; i++) this.spikes[i].box.style.display = 'none'
-  }
-
-  private addSpike(): Spike {
-    const box = make('g')
-    const tail = make('path')
-    const dot = make('circle')
-    tail.setAttribute('class', s.spike)
-    box.append(tail, dot)
-    this.layers.spikes.append(box)
-    return { box, tail, dot }
+      full += tailPath(points, spots.map((spot) => spot.side), size * (stop ? 0.5 : 0.85))
+    }
+    const pinch = playing && this.hushes.length > 0 ? pinchAt(phase) : null
+    // 지워지는 흥분은 고리 안에서 졸아든다
+    if (pinch && pinch.size > 0.1) for (const { at } of this.hushes) full += circlePath(at, 8 * pinch.size)
+    this.trace(this.spikes, full)
+    this.trace(this.stops, hollow)
   }
 }

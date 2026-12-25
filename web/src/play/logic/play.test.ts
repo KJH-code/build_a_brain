@@ -8,7 +8,7 @@ import { LEVELS, findLevel } from '../../levels/index.ts'
 import { guideStep } from './guide.ts'
 import { whyNotConnect, whyNotPaste } from './explain.ts'
 import { KIND_NAME, josa, titlesOf } from './names.ts'
-import { Playhead, advance } from './playhead.ts'
+import { Playhead, advance, advanceBy } from './playhead.ts'
 import { LiveRun, activeWires, liveLook, traceRecording } from './recording.ts'
 import { levelRows } from './rows.ts'
 import { firstMismatch, mismatchText, reasons, wantText } from './verdict.ts'
@@ -60,6 +60,35 @@ describe('재생 시계', () => {
     expect(run()).toBe(run(2))
     expect(run(1)).toBeLessThan(run(2))
     expect(run(4)).toBeGreaterThan(run(2))
+  })
+
+  it('공연은 틱마다 다른 빠르기로 가고, 사람이 고르면 끝까지 그 속도다', () => {
+    const tempo = (t: number) => (t < 3 ? 2 : 16)
+    const p = new Playhead({ first: -1, last: 99 })
+    p.perform(tempo)
+    expect([p.rate, p.chosen]).toEqual([2, null])
+    while (p.tick < 3) p.frame(16)
+    expect([p.rate, p.speed]).toEqual([16, 1])
+    p.setSpeed(4)
+    for (let i = 0; i < 9; i++) p.frame(16)
+    expect([p.rate, p.chosen]).toEqual([4, 4])
+    p.pause()
+    expect([p.rate, p.chosen]).toEqual([4, null])
+  })
+
+  it('빠르기가 바뀌는 틱을 한 프레임에 넘어도 시간이 맞다', () => {
+    const tempo = (t: number) => (t < 2 ? 1 : 64)
+    const small = { ticks: 0, phase: 0 }
+    for (let i = 0; i < 200; i++) {
+      const from = small.ticks
+      const next = advanceBy(small.phase, 1, (k) => tempo(from + k))
+      small.ticks += next.ticks
+      small.phase = next.phase
+    }
+    const big = advanceBy(0, 200, tempo)
+    expect(big.ticks + big.phase).toBeCloseTo(small.ticks + small.phase)
+    expect(advanceBy(0.4, -5, () => 16)).toEqual({ ticks: 0, phase: 0.4 })
+    expect(advanceBy(0, 1e9, () => 64).ticks).toBeLessThanOrEqual(48)
   })
 
   it('뒤따르는 함수가 커서를 세워도, 늦게 붙은 그리기 함수까지 그 틱을 재생으로 본다', () => {
