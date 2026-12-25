@@ -24,7 +24,7 @@ import p from './panels/panels.module.css'
 import type { PlayScreenProps } from './props.ts'
 import { actsOf } from './scene/acts.ts'
 import { Scene } from './scene/Scene.tsx'
-import { type Story, curtain, storyOf } from './scene/stories.ts'
+import { type Story, cueOf, storyOf } from './scene/stories.ts'
 import s from './screen.module.css'
 import { playSound } from './sound.ts'
 import { useCalm } from './useCalm.ts'
@@ -151,7 +151,7 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
     const fall = next.cases.findIndex((c) => !c.ok)
     const shown = playsOf(level, story, now).slice(0, fall < 0 ? undefined : fall + 1)
     stage.current?.scrollIntoView({ block: 'nearest' })
-    start({ circuit: now, stops: shown.map(({ acts, finish }) => curtain(acts, finish)) })
+    start({ circuit: now, cues: shown.map(({ acts, finish }) => cueOf(acts, finish)) })
   }
 
   /** 결과가 뜨면 버튼이 밀리고 이름도 바뀐다. 건너뛰려고 이어 누른 것이 그 자리에 온 다른 것을 누르지 않게 한다 */

@@ -5,7 +5,7 @@ import { runTrace } from '../../core/trace.ts'
 import type { Circuit, NodeKind } from '../../core/types.ts'
 import { findLevel } from '../../levels/index.ts'
 import {
-  TOP_STEP, burst, changeOf, changeSound, drawnAt, firesAt, forceAt, notesAt, poseOf, railAt, railOf, ringAt, ripple,
+  TOP_STEP, burst, changeOf, changeSound, drawnAt, firesAt, flinch, forceAt, hushedAt, notesAt, pinchAt, poseOf, railAt, railOf, ringAt, ripple,
   settleAt, stepOf, swell, travel, twangAt,
 } from './feel.ts'
 import { Playhead, SPEEDS } from './playhead.ts'
@@ -133,8 +133,8 @@ describe('한 틱의 소리', () => {
   const circuit = fan(6)
   const rec = recordOf(circuit)
   const tick = [0, 1, 2, 3, 4].find((t) => firesAt(rec, circuit.nodes[2], t))!
-  const notes = (over: Partial<Pick<Playhead, 'tick' | 'speed' | 'cause'>>, c = circuit, r = rec) => (
-    notesAt(r, c, 8, 3, { tick, speed: 1, cause: 'play', ...over })
+  const notes = (over: Partial<Pick<Playhead, 'tick' | 'rate' | 'cause'>>, c = circuit, r = rec) => (
+    notesAt(r, c, 8, 3, { tick, rate: 1, cause: 'play', ...over })
   )
 
   it('셋까지만 내고, 가장 낮은 것과 높은 것이 들어 있다', () => {
@@ -145,7 +145,7 @@ describe('한 틱의 소리', () => {
     expect(notes({ cause: 'step' })).toEqual(notes({}))
   })
   it('4배속까지는 셋, 더 빠르면 하나', () => {
-    expect(SPEEDS.map((speed) => notes({ speed }).length)).toEqual([3, 3, 3, 1])
+    expect([1, 2, 4, 8, 16].map((rate) => notes({ rate }).length)).toEqual([3, 3, 3, 1, 1])
   })
   it('건너뛰거나 시작 상태거나 기록 밖이면 없다', () => {
     expect(notes({ cause: 'seek' })).toEqual([])
@@ -158,6 +158,58 @@ describe('한 틱의 소리', () => {
   })
   it('빈 회로에서도 조용하다', () => {
     expect(notes({}, emptyCircuit(), recordOf(fan(1)))).toEqual([])
+  })
+})
+
+describe('억제가 흥분을 지우는 순간', () => {
+  /** 입력 둘이 뉴런 하나로 가고, 둘째는 막는다 */
+  const run = (go: number[], stop: number[], extra = false) => {
+    let c = emptyCircuit()
+    const put = (kind: NodeKind, gx: number, gy: number, label = '') => {
+      c = addNode(c, { kind, gx, gy, seed: 0, label, locked: false }, 8, 3)!.circuit
+      return c.nodes.at(-1)!.id
+    }
+    const [a, b, n] = [put('input', 0, 0, 'a'), put('input', 0, 2, 'b'), put('neuron', 2, 1)]
+    c = connect(connect(c, a, 'out', n, 'in')!, b, 'out', n, 'in')!
+    c = toggleWire(c, 1)
+    if (extra) {
+      const more = put('neuron', 1, 0)
+      c = connect(connect(c, a, 'out', more, 'in')!, more, 'out', n, 'in')!
+    }
+    const expanded = expand(c)
+    const rec = traceRecording(expanded, runTrace(expanded.net, { a: go, b: stop }, 9), 0)
+    return Array.from({ length: 12 }, (_, t) => t - 1).filter((t) => hushedAt(rec, c, t).some(({ node }) => node.id === n))
+  }
+
+  it('흥분과 억제가 같은 틱에 닿아 지워진 때만이다', () => {
+    expect(run([2], [2])).toEqual([3])
+    expect(run([2], [])).toEqual([])
+    // 지울 것이 없었다
+    expect(run([], [2])).toEqual([])
+    expect(run([2], [4])).toEqual([])
+  })
+  it('빈 회로와 기록 밖에서는 없다', () => {
+    const c = fan(1)
+    for (const t of [-1, 99]) expect(hushedAt(recordOf(c), c, t)).toEqual([])
+    expect(hushedAt(recordOf(c), emptyCircuit(), 2)).toEqual([])
+  })
+  it('해답들에서 실제로 보이고, 발화한 자리와 겹치지 않는다', () => {
+    const level = findLevel('2-3')!
+    const expanded = expand(level.reference)
+    const seen = level.cases.flatMap(({ inputs }) => {
+      const rec = traceRecording(expanded, runTrace(expanded.net, inputs, level.end), level.settle)
+      return Array.from({ length: level.end + 1 }, (_, t) => hushedAt(rec, level.reference, t).map((h) => firesAt(rec, h.node, t))).flat()
+    })
+    expect(seen.length).toBeGreaterThan(0)
+    expect(seen).not.toContain(true)
+  })
+  it('조여드는 고리는 작아지기만 하고 틱이 끝나기 전에 사라진다', () => {
+    expect(pinchAt(0)).toEqual({ size: 1, fade: 1 })
+    const sizes = [0, 0.2, 0.4, 0.6].map((p) => pinchAt(p)!.size)
+    expect(sizes).toEqual([...sizes].sort((a, b) => b - a))
+    expect(pinchAt(0.7)).toBeNull()
+    expect(PHASES.every((p) => flinch(p) >= 0 && flinch(p) <= 1)).toBe(true)
+    expect(flinch(1)).toBe(0)
   })
 })
 
