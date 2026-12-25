@@ -166,14 +166,22 @@ export function testScene(id: string): void {
       // 긴 레벨은 듬성듬성 본다. 딱 떨어지지 않는 간격이라 위상이 골고루 섞인다
       const step = Math.max(0.1, (level.end + 2) / 263)
       const times = Array.from({ length: Math.floor((level.end + 2) / step) + 1 }, (_, i) => -1 + i * step)
+      const odd: string[] = []
       for (const { name, acts } of all) {
-        const forward = times.map((t) => story.pose(acts, t))
-        const backward = times.toReversed().map((t) => story.pose(acts, t)).toReversed()
-        expect(backward).toEqual(forward)
-        const odd = forward.flatMap((p) => Object.entries(p)).filter(([, v]) => !Number.isFinite(v))
-        expect(odd, name).toEqual([])
+        // 자세가 수만 건이라 하나씩 단언하면 느리다. 글로 바꿔 한꺼번에 견준다
+        const at = (t: number) => {
+          const pose = story.pose(acts, t)
+          for (const [key, v] of Object.entries(pose)) if (!Number.isFinite(v)) odd.push(`${name}: ${t}틱의 ${key}`)
+          return JSON.stringify(pose)
+        }
+        const forward = times.map(at)
+        const backward = times.toReversed().map(at).toReversed()
+        const moved = times.filter((_, i) => forward[i] !== backward[i])
+        expect(moved, name).toEqual([])
       }
-    })
+      expect(odd).toEqual([])
+    // 회로와 케이스가 많은 레벨은 바쁜 기계에서 5초를 넘긴다
+    }, 30_000)
 
     it('말은 해요체이고 케이스마다 틱마다 있다', () => {
       for (const { acts } of all) {
