@@ -17,7 +17,7 @@ const branch = (points: Point[], width: number) => stroke(curve(points, 6), widt
 export function HeartArt() {
   return (
     <>
-      <g transform="translate(9.6 -1) scale(0.94)">
+      <g transform="translate(22.4 5) scale(0.86)">
         <g data-part="vessels">
           <path className={s.face} d="M126 2L141 2L144 44L124 44Z" />
           <path className={s.line} d={stroke(bezier([[126, 1], [128, 18], [128, 30], [124, 46]]), 2.2, 'even')} />

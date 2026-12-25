@@ -7,6 +7,7 @@ import type { Circuit, LevelDef } from '../../core/types.ts'
 import { findLevel } from '../../levels/index.ts'
 import { traceRecording } from '../logic/recording.ts'
 import { type Acts, actsOf } from './acts.ts'
+import * as eye from './eye.ts'
 import { type Beat, swing } from './motion.ts'
 import { curtain, storyOf } from './stories.ts'
 
@@ -175,6 +176,18 @@ describe('몸의 움직임', () => {
 
   it('신호가 없으면 가만히 있다', () => {
     for (const t of [-1, 0, 7.3]) expect(at([], t)).toBe(0)
+  })
+})
+
+describe('먼지가 눈에 붙는 결말', () => {
+  it('끝보다 두 틱 넘게 앞에서 벌어져, 아파하는 모습이 보인다', () => {
+    const { level } = SCENES[0]
+    const acts: Acts = { inputs: { eye: [2] }, outputs: { lid: [] }, settle: level.settle, end: level.end, earliest: level.earliest }
+    const { fall, tick } = eye.ending(acts)
+    expect(tick - fall!).toBeGreaterThan(2)
+    expect(eye.pose(acts, fall!).tear).toBe(0)
+    expect(eye.pose(acts, fall! + 0.5).squeeze).toBe(1)
+    expect(eye.pose(acts, tick).tear).toBe(1)
   })
 })
 

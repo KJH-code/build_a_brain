@@ -1,4 +1,4 @@
-import { type Point, curve, hatch, open, stroke } from './ink.ts'
+import { type Point, curve, hatch, stroke } from './ink.ts'
 import s from './scene.module.css'
 
 const ring = (r: number, from: number, to: number, count: number) => Array.from({ length: count }, (_, i) => {
@@ -13,10 +13,9 @@ const BROW_LOW: Point[] = curve([[52, 32], [100, 17], [160, 10], [222, 16], [268
 const BROW_TOP: Point[] = curve([[60, 18], [112, 5], [170, 0], [232, 8], [274, 36]])
 const BAG: Point[] = curve([[84, 128], [120, 141], [170, 145], [222, 130]])
 const BAG_LOW: Point[] = curve([[92, 138], [126, 150], [172, 153], [220, 141]])
-/** 보풀 뭉치: 여러 번 감긴 실 한 가닥 */
-const FLUFF: Point[] = curve([
-  [-9, 3], [-6, -4], [1, -7], [7, -3], [6, 4], [-1, 7], [-6, 3], [-4, -3], [3, -4], [5, 1], [0, 4], [-3, 0], [2, -2], [9, 2], [10, 7],
-], 5)
+/** 티끌 여러 알. 털을 그리면 벌레로, 가지런하면 꽃으로 보인다 */
+const GRAINS = 'M-7 -2L-3 -7L3 -6L6 -1L3 5L-3 6Z'
+const CRUMBS = 'M9 -8L13 -9L14 -5L10 -4ZM-12 4L-8 5L-9 9L-13 8ZM7 7L11 6L12 10L8 11ZM-11 -8L-9 -9L-8 -7L-10 -6ZM1 10L3 10L3 12L1 12Z'
 
 /** 눈을 앞에서 크게 본 도판. 움직이는 조각에는 data-part 를 붙인다 */
 export function EyeArt() {
@@ -65,10 +64,9 @@ export function EyeArt() {
       </g>
       <path data-part="trail" className={s.soft} />
       <g data-part="dust">
-        <circle className={s.face} r="9" />
-        <path className={s.hair} style={{ stroke: 'var(--plate)', strokeWidth: 4 }} d={open(FLUFF)} />
-        <path className={s.hair} style={{ strokeWidth: 1.2 }} d={open(FLUFF)} />
-        <path className={s.hair} d="M-7 -5l-2 -1M-3 -9l0 -2M5 -8l1 -2M9 -1l2 -1M4 8l1 2M-4 8l-1 2M-9 7q3 1 5 -2M-8 -1q-3 -2 -2 -5q2 -3 5 -1" />
+        <path className={s.hair} style={{ stroke: 'var(--plate)', strokeWidth: 5, strokeLinejoin: 'round' }} d={GRAINS + CRUMBS} />
+        <path className={s.line} d={GRAINS + CRUMBS} />
+        <path className={s.hair} style={{ stroke: 'var(--plate)' }} d="M-4 -3L1 -1L2 3" />
       </g>
       <path data-part="flick" className={s.hair} style={{ strokeWidth: 1.6 }} />
     </>

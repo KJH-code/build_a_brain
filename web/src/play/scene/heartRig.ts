@@ -5,7 +5,7 @@ import type { Rig } from './rig.ts'
 
 const LEFT = 14
 const WIDTH = 284
-const BASE = 143
+const BASE = 138
 
 export function drawHeart(rig: Rig, acts: Acts, time: number): void {
   const p = pose(acts, time)
@@ -34,5 +34,5 @@ export function drawHeart(rig: Rig, acts: Acts, time: number): void {
   for (let t = 0; t <= acts.end + 1; t++) grid += `M${x(t).toFixed(1)} ${BASE + (t === acts.settle ? -10 : 2)}V${BASE + 4}`
   rig.path('grid', grid)
   rig.text('mark', String(acts.settle))
-  rig.place('mark', { x: x(acts.settle), y: BASE + 14 })
+  rig.place('mark', { x: x(acts.settle), y: BASE + 19 })
 }

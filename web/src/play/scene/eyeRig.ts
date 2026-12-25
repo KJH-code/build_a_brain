@@ -68,7 +68,7 @@ function draw(rig: Rig, p: EyePose): void {
   rig.show('tear', p.tear * 3)
   rig.place('tear', { x: 214, y: 121 + p.tear * 8, sx: 0.4 + p.tear * 0.8, sy: 0.4 + p.tear * 0.9 })
   rig.show('dust', p.dust)
-  rig.place('dust', { x: p.dustX, y: p.dustY, turn: p.dustTurn, sx: 1.15, sy: 1.15 })
+  rig.place('dust', { x: p.dustX, y: p.dustY, turn: p.dustTurn, sx: 1.05, sy: 1.05 })
   rig.show('flick', p.flick)
   rig.path('flick', 'M-4 -9l3 -12M5 -4l10 -8M8 6l13 -1')
   rig.place('flick', { x: p.flickX, y: p.flickY })

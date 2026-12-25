@@ -60,14 +60,14 @@ function Guide({ guide }: { guide: GuideStep }) {
   return <p data-testid="guide"><span className={p.step}>{guide.step}/{GUIDE_STEPS}</span>{guide.text}</p>
 }
 
-/** 실패한 이유와, 예시와 처음 달라지는 틱으로 가는 버튼 */
+/** 실패한 이유와, 예시와 처음 달라지는 틱으로 가는 버튼. 장면이 있으면 몸에 벌어진 일을 앞세우고 틱은 버튼에만 적는다 */
 function Failure({ level, result, why, tick, onGo }: {
   level: LevelDef; result: CaseResult; why: string[]; tick: number | null; onGo(tick: number): void
 }) {
-  const where = tick === null ? [] : [mismatchText(level, result, tick)]
+  const where = tick === null || why.length > 0 ? [] : [mismatchText(level, result, tick)]
   return (
     <>
-      <p className={p.reason} data-testid="reason"><b>실패</b> {[...why, ...reasons(level, result), ...where].join('. ')}</p>
+      <p className={p.reason} data-testid="reason"><b>{why.length > 0 ? `${why.join('. ')}.` : '실패'}</b> {[...reasons(level, result), ...where].join('. ')}</p>
       {tick !== null && <button className={p.goTick} onClick={() => onGo(tick)}>{tick}틱으로 가기</button>}
     </>
   )
