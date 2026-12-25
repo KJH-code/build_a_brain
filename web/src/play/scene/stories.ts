@@ -40,8 +40,10 @@ const beatsOf = ({ inputs, outputs }: Acts): number[] => (
 /** 공연에서 멈출 틱. 나쁜 결말은 그 자리에서, 좋은 결말은 마지막 신호의 움직임이 끝난 뒤에 멈춘다 */
 export function curtain(acts: Acts, finish: Ending): number {
   if (!finish.ok) return finish.tick
-  const ticks = beatsOf(acts)
-  return Math.min(acts.end, ticks.length === 0 ? QUIET : Math.max(...ticks) + 2)
+  const came = Math.max(0, ...Object.values(acts.inputs).flat())
+  const answered = Math.max(0, ...Object.values(acts.outputs).flat().map(({ t }) => t))
+  // 신호가 온 뒤로 아무 일도 없는 것이 답이면, 정말 없는지 볼 만큼 기다린다
+  return Math.min(acts.end, answered > came ? answered + 2 : came + QUIET)
 }
 
 /** 공연에서 케이스 하나를 보여주는 법 */
@@ -50,4 +52,10 @@ export function cueOf(acts: Acts, finish: Ending): Cue {
   return { stop, beats: beatsOf(acts), turn: finish.ok ? stop : finish.fall ?? finish.tick }
 }
 
-export const storyOf = (levelId: string): Story | null => STORIES[levelId] ?? null
+/** 모두 통과한 뒤에 남겨 둘 케이스: 몸이 가장 많이 움직인 것. 마지막 케이스는 아무 일도 없을 때가 많다 */
+export function bowOf(plays: readonly Acts[]): number {
+  const done = plays.map(({ want }) => Object.values(want).reduce((sum, n) => sum + n, 0))
+  return done.lastIndexOf(Math.max(...done))
+}
+
+export const storyOf = (levelId: string): Story => STORIES[levelId]

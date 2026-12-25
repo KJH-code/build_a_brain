@@ -5,7 +5,6 @@ import { expected, grade, par } from '../core/grade.ts'
 import { runTrace } from '../core/trace.ts'
 import type { CaseResult, Circuit, GradeResult, LevelDef } from '../core/types.ts'
 import { Board } from './board/Board.tsx'
-import { isLively } from './lively.ts'
 import type { EditorConfig, Tool } from './logic/editor.ts'
 import { GUIDE_STEPS, type GuideStep, SELECT_HINT, guideStep } from './logic/guide.ts'
 import { titlesOf } from './logic/names.ts'
@@ -24,7 +23,7 @@ import p from './panels/panels.module.css'
 import type { PlayScreenProps } from './props.ts'
 import { actsOf } from './scene/acts.ts'
 import { Scene } from './scene/Scene.tsx'
-import { type Story, cueOf, storyOf } from './scene/stories.ts'
+import { type Story, bowOf, cueOf, storyOf } from './scene/stories.ts'
 import s from './screen.module.css'
 import { playSound } from './sound.ts'
 import { useCalm } from './useCalm.ts'
@@ -95,10 +94,11 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
   const [closed, setClosed] = useState(false)
   const judged = graded?.circuit === circuit ? graded.result : null
 
-  // 1장은 채점 결과를 바로 내놓지 않는다. 몸이 움직이는 장면을 끝까지 보여준 뒤에 말한다
+  // 채점 결과를 바로 내놓지 않는다. 몸이 움직이는 장면을 끝까지 보여준 뒤에 말한다
   const story = storyOf(level.id)
   const acts = useMemo(() => actsOf(level, circuit, rec, expected(level)[index]), [level, circuit, rec, index])
-  const plays = useMemo(() => story && playsOf(level, story, circuit), [level, story, circuit])
+  // 긴 레벨에서는 무거워서, 회로를 고칠 때마다가 아니라 판정이 있을 때만 셈한다
+  const plays = useMemo(() => judged && playsOf(level, story, circuit), [judged, level, story, circuit])
   const calm = useCalm()
   const stage = useRef<HTMLDivElement>(null)
   const started = useRef(0)
@@ -126,20 +126,7 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
     else playhead.seek(off)
   }
 
-  const verify = () => {
-    setClosed(false)
-    if (result?.ok) return
-    const now = store.get().circuit
-    const next = grade(level, now)
-    setGraded({ circuit: now, result: next })
-    if (next.ok) {
-      onClear(next.score, now)
-      return
-    }
-    openCase(next.cases.findIndex((c) => !c.ok), next)
-  }
-
-  const perform = (story: Story) => {
+  const perform = () => {
     setClosed(false)
     const now = store.get().circuit
     const next = graded?.circuit === now ? graded.result : grade(level, now)
@@ -151,7 +138,11 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
     const fall = next.cases.findIndex((c) => !c.ok)
     const shown = playsOf(level, story, now).slice(0, fall < 0 ? undefined : fall + 1)
     stage.current?.scrollIntoView({ block: 'nearest' })
-    start({ circuit: now, cues: shown.map(({ acts, finish }) => cueOf(acts, finish)) })
+    start({
+      circuit: now,
+      cues: shown.map(({ acts, finish }) => cueOf(acts, finish)),
+      bow: next.ok ? bowOf(shown.map((x) => x.acts)) : fall,
+    })
   }
 
   /** 결과가 뜨면 버튼이 밀리고 이름도 바뀐다. 건너뛰려고 이어 누른 것이 그 자리에 온 다른 것을 누르지 않게 한다 */
@@ -176,21 +167,19 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
   const calling = guide?.cue?.kind === 'verify' && !failed && !showing
 
   return (
-    <main className={story ? s.staged : s.play} onClickCapture={dropLate}>
+    <main className={s.play} onClickCapture={dropLate}>
       <div className={s.first}>
         <TopBar
           code={level.id} name={level.name} task={level.desc} score={score(circuit)} par={par(level)}
           onExit={onExit} onShare={() => share(onShare)}
         />
-        {story && (
-          <div className={s.scene} ref={stage}>
-            <Scene story={story} acts={acts} playhead={playhead} calm={calm} />
-          </div>
-        )}
+        <div className={s.scene} ref={stage}>
+          <Scene story={story} acts={acts} playhead={playhead} calm={calm} />
+        </div>
         <div className={s.main}>
           <Board
             store={store} editor={editor} rec={rec} playhead={playhead} shoots={false} onFire={() => {}} spotRef={spotRef}
-            lively={isLively(level)} cue={guide?.cue ?? null} message={message} hushed={notice !== null}
+            lively cue={guide?.cue ?? null} message={message} hushed={notice !== null}
             verdict={failed && <Failure level={level} result={failed} why={why(index)} tick={mismatch} onGo={(t) => playhead.seek(t)} />}
             bar={editor.selection.length > 0 && <NodeBar editor={editor} dispatch={store.dispatch} onCopy={copy} />}
           />
@@ -203,16 +192,15 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
             onReset={() => store.dispatch({ type: 'reset', circuit: newBoard(level) })}
           >
             <button
-              className={`${calling ? p.verifyCalling : p.verify} ${story ? p.renamed : ''}`} data-testid="verify" ref={button}
+              className={calling ? p.verifyCalling : p.verify} data-testid="verify" ref={button}
               // 눌러 둔 엔터로 시작과 건너뛰기를 되풀이하지 않는다
-              onKeyDown={(e) => { if (story && e.repeat && e.key === 'Enter') e.preventDefault() }}
+              onKeyDown={(e) => { if (e.repeat && e.key === 'Enter') e.preventDefault() }}
               onClick={(e) => {
-                if (!story) verify()
                 // 이어서 누르는 중에는 다시 시작하지 않는다. 방금 뜬 결과가 사라진다
-                else if (!showing) {
+                if (!showing) {
                   if (e.detail > 1) return
                   started.current = e.timeStamp
-                  perform(story)
+                  perform()
                 // 두 번 누르기의 둘째 누름으로 건너뛰지 않는다
                 } else if (e.timeStamp - started.current > (e.detail > 1 ? DOUBLE : TWICE)) {
                   markEnd()
@@ -220,24 +208,24 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
                 }
               }}
             >
-              {!story ? '검증' : showing ? '건너뛰기' : '해보기'}
+              {showing ? '건너뛰기' : '해보기'}
             </button>
           </ToolBar>
         </div>
       </div>
       <div className={s.time}>
-        <Transport playhead={playhead} end={level.end} sound={isLively(level)} />
+        <Transport playhead={playhead} end={level.end} sound />
         <Timeline rows={rows} first={rec.first} last={rec.last} settle={level.settle} mismatch={mismatch} playhead={playhead} />
       </div>
       <aside className={s.side}>
         {result?.ok && !closed && (
           <Cleared
-            level={level} title={story?.done ?? '모두 통과했어요'} score={result.score} par={par(level)} best={best} onNext={onNext} onExit={onExit}
+            level={level} title={story.done} score={result.score} par={par(level)} best={best} onNext={onNext} onExit={onExit}
             onClose={() => setClosed(true)}
           />
         )}
         <CasePanel
-          level={level} current={index} result={result} title={story ? '일어날 일' : '시험할 경우'} why={why}
+          level={level} current={index} result={result} title="일어날 일" why={why}
           onPick={(i) => openCase(i, judged)}
         />
         <Hints hints={level.hints} />

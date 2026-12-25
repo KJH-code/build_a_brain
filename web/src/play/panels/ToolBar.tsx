@@ -16,7 +16,7 @@ interface Props {
   onRedo(): void
   onPaste(): void
   onReset(): void
-  /** 줄 끝에 놓을 것 (검증 버튼) */
+  /** 줄 끝에 놓을 것 (해보기 버튼) */
   children?: ReactNode
 }
 

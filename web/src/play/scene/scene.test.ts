@@ -3,13 +3,13 @@ import { findLevel } from '../../levels/index.ts'
 import type { Acts } from './acts.ts'
 import * as eye from './eye.ts'
 import { type Beat, swing } from './motion.ts'
-import { curtain, storyOf } from './stories.ts'
-import { testScene } from './testScene.ts'
+import { bowOf, curtain, storyOf } from './stories.ts'
+import { play, testScene } from './testScene.ts'
 
 const IDS = ['1-1', '1-2', '1-3']
 IDS.forEach(testScene)
 
-const SCENES = IDS.map((id) => ({ id, level: findLevel(id)!, story: storyOf(id)! }))
+const SCENES = IDS.map((id) => ({ id, level: findLevel(id)!, story: storyOf(id) }))
 
 describe('몸의 움직임', () => {
   const MOVE = { wind: 0.2, reach: 0.3, hold: 0.8, back: 1.2, snap: 2 }
@@ -68,7 +68,7 @@ describe('결말의 문장과 틱', () => {
       settle: level.settle, end: level.end, earliest: level.earliest, want: {},
     }
   }
-  const finish = (id: string, marks: [number, number][], dust = true) => storyOf(id)!.ending(acts(id, marks, dust))
+  const finish = (id: string, marks: [number, number][], dust = true) => storyOf(id).ending(acts(id, marks, dust))
   const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i): [number, number] => [from + i, 1])
 
   it.each([
@@ -95,11 +95,20 @@ describe('결말의 문장과 틱', () => {
   it('아무 일도 없는 케이스는 1초쯤만 보여주고, 심장은 끝까지 보여준다', () => {
     const shown = (id: string, marks: [number, number][], dust = true) => {
       const a = acts(id, marks, dust)
-      return curtain(a, storyOf(id)!.ending(a))
+      return curtain(a, storyOf(id).ending(a))
     }
     expect(shown('1-1', [], false)).toBe(5)
     expect(shown('1-1', [[3, 1]])).toBe(5)
     expect(shown('1-2', [[16, 1]])).toBe(16)
     expect(shown('1-3', range(0, 24))).toBe(24)
   })
+})
+
+it('모두 통과하면 몸이 가장 많이 움직인 케이스를 남긴다', () => {
+  const bow = (id: string) => {
+    const level = findLevel(id)!
+    return bowOf(level.cases.map((_, i) => play(level, level.reference, i)))
+  }
+  // 눈을 감은 케이스, 네 개를 돌린 케이스, 4 x 3 = 12
+  expect([bow('1-1'), bow('4-3'), bow('5-5')]).toEqual([0, 4, 3])
 })

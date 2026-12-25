@@ -8,6 +8,8 @@ export interface Show {
   circuit: Circuit
   /** 차례로 보여줄 케이스. 실패한 케이스가 있으면 그것이 마지막이다 */
   cues: Cue[]
+  /** 끝난 뒤에 그림으로 남겨 둘 케이스 */
+  bow: number
 }
 
 interface Options {
@@ -41,7 +43,8 @@ export function usePerformance({ playhead, store, onCase, onFinish }: Options) {
         toCase(index)
         playhead.perform(playhead.chosen ?? tempos[index])
       } else {
-        playhead.seek(stop)
+        toCase(show.bow)
+        playhead.seek(show.cues[show.bow].stop)
         finish()
       }
     }
@@ -59,8 +62,8 @@ export function usePerformance({ playhead, store, onCase, onFinish }: Options) {
   /** 바로 마지막 장면으로 간다 */
   const skip = () => {
     if (!show) return
-    onCase(show.cues.length - 1)
-    playhead.seek(show.cues.at(-1)!.stop)
+    onCase(show.bow)
+    playhead.seek(show.cues[show.bow].stop)
   }
 
   return { showing: show !== null, start: setShow, skip }

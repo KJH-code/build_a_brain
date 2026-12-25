@@ -23,7 +23,7 @@ it('저글링은 던질 때와 놓친 공이 떨어질 때 소리가 난다', ()
   const circuit = level.reference
   const [tap] = circuit.nodes.filter((n) => n.kind === 'input')
   const [out] = circuit.nodes.filter((n) => n.kind === 'output')
-  const names = (acts: Acts) => new Set(storyOf('4-3')!.sounds(acts).map(({ name }) => name))
+  const names = (acts: Acts) => new Set(storyOf('4-3').sounds(acts).map(({ name }) => name))
   expect(names(play(level, circuit, 3))).toEqual(new Set(['throw']))
   const once = { ...circuit, wires: [{ ...circuit.wires[0], src: tap.id, dst: out.id }] }
   expect(names(play(level, once, 3))).toEqual(new Set(['throw', 'drop']))

@@ -72,7 +72,8 @@
   border-bottom: 1px solid var(--rule);
   background: var(--paper-deep);
 }
-.shared-body { flex: 1; min-height: 0; overflow: auto; }
+/* 폰의 첫 화면은 띠가 쓰고 남은 높이에 맞춘다 (screen.module.css) */
+.shared-body { --room: 100%; --play: 100%; flex: 1; min-height: 0; overflow: auto; }
 
 /* ---------- 내 회로 ---------- */
 

@@ -1,10 +1,14 @@
 import type { Acts, Ending } from '../acts.ts'
+import { eachTime } from '../sounds.ts'
 import type { Story } from '../stories.ts'
 import { HamsterArt } from './HamsterArt.tsx'
 import { type Kind, planner } from './plan.ts'
 import { poseOf } from './pose.ts'
 import { drawHamster } from './rig.ts'
 import { endingOf, sayOf } from './words.ts'
+
+const spat = eachTime('taken', 'seed')
+const bare = eachTime('empty', 'empty')
 
 /** 여섯 레벨이 한 햄스터를 함께 쓴다. 볼주머니가 곧 기억이다 */
 function story(play: Kind['play'], done: string): Story {
@@ -18,7 +22,7 @@ function story(play: Kind['play'], done: string): Story {
   }
   const pose = (acts: Acts, time: number) => poseOf(kind, acts, planOf(acts), ending(acts), time)
   return {
-    sounds: play === 'ask' ? { taken: 'seed', empty: 'empty' } : { out: 'seed' },
+    sounds: play === 'ask' ? (acts) => [...spat(acts), ...bare(acts)] : eachTime('out', 'seed'),
     done, pose, ending,
     say: (acts, tick) => sayOf(kind, acts, planOf(acts), ending(acts), tick),
     Art: HamsterArt,

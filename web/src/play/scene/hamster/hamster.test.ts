@@ -17,7 +17,7 @@ const make = (inputs: Record<string, number[]>, outputs: Record<string, number[]
   inputs, settle, end, earliest: {}, want,
   outputs: Object.fromEntries(Object.entries(outputs).map(([k, ts]) => [k, ts.map((t) => ({ t, n: 1 }))])),
 })
-const pose = (id: string, acts: Acts, t: number) => storyOf(id)!.pose(acts, t) as Record<string, number>
+const pose = (id: string, acts: Acts, t: number) => storyOf(id).pose(acts, t) as Record<string, number>
 
 describe('4-6 볼이 비었는지', () => {
   const at = (tap: number[], take: number[], taken: number[], empty: number[], want: [number, number]) => (
@@ -34,7 +34,7 @@ describe('4-6 볼이 비었는지', () => {
     ['순서가 바뀌었다', at([2], [14, 31], [40], [23], [1, 1]), true, 41, '대답한 때는 어긋났지만, 뺐다와 비었다의 수는 모두 맞아요'],
     ['맞다', at([2], [14, 31], [23], [40], [1, 1]), true, 41, '씨앗이 있으면 내주고, 없으면 비었다고 알렸어요'],
   ])('%s', (_, acts, ok, tick, text) => {
-    expect(storyOf('4-6')!.ending(acts)).toMatchObject({ ok, tick, text })
+    expect(storyOf('4-6').ending(acts)).toMatchObject({ ok, tick, text })
   })
 
   it('넣으면 볼이 부풀고, 뺐다가 오면 하나 줄고, 비었다고 해도 든 씨앗은 그대로다', () => {
@@ -59,7 +59,7 @@ describe('5장 접시', () => {
     ['5-4', '빼지 않음', make({ a: abc(3), b: [9], go: [20] }, { out: [30, 39, 48] }, { out: 2 }, 0, 260), 50, '아기 새의 몫을 빼지 않고 모두 내놓았어요'],
     ['5-5', '한 줄만', make({ a: abc(2), b: abc(3), go: [20] }, { out: [39, 48] }, { out: 6 }, 0, 600), 62, '한 줄만 채우고 멈춰 4개가 모자라요'],
   ])('%s %s', (id, _, acts, tick, text) => {
-    expect(storyOf(id)!.ending(acts)).toMatchObject({ ok: false, tick, text })
+    expect(storyOf(id).ending(acts)).toMatchObject({ ok: false, tick, text })
   })
 
   it('참조 해답의 막이 내릴 때 접시에 놓인 수는 바라는 수와 같고 넘친 것이 없다', () => {
@@ -67,7 +67,7 @@ describe('5장 접시', () => {
       const level = findLevel(id)!
       level.cases.forEach((_, i) => {
         const acts = play(level, level.reference, i)
-        const finish = storyOf(id)!.ending(acts)
+        const finish = storyOf(id).ending(acts)
         const last = pose(id, acts, curtain(acts, finish) + 0.5)
         expect(last, `${id} ${i + 1}`).toMatchObject({ placed: acts.want[id === '4-6' ? 'taken' : 'out'], spilt: 0, worry: 0 })
       })
@@ -88,9 +88,9 @@ describe('5장 접시', () => {
 
   it('순서가 이상해도 합이 맞으면 통과이고, 문장은 숨기지 않는다', () => {
     const early = make({ a: abc(3), go: [20] }, { out: [4, 5, 6] }, { out: 3 })
-    expect(storyOf('5-1')!.ending(early)).toMatchObject({ ok: true, text: '시작보다 먼저 나온 것이 있지만 모두 3개예요' })
+    expect(storyOf('5-1').ending(early)).toMatchObject({ ok: true, text: '시작보다 먼저 나온 것이 있지만 모두 3개예요' })
     const uneven = make({ a: abc(2), go: [20, 100] }, { out: [30, 40, 50, 110] }, { out: 4 }, 0, 400)
-    expect(storyOf('5-3')!.ending(uneven)).toMatchObject({ ok: true, text: '때는 어긋났지만 모두 4개를 놓았어요' })
+    expect(storyOf('5-3').ending(uneven)).toMatchObject({ ok: true, text: '때는 어긋났지만 모두 4개를 놓았어요' })
   })
 })
 

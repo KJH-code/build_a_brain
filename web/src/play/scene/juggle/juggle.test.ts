@@ -86,7 +86,7 @@ describe('자세', () => {
   it('보이는 공은 튀지 않고 이어서 움직인다', () => {
     for (const id of IDS) {
       const level = findLevel(id)!
-      const story = storyOf(id)!
+      const story = storyOf(id)
       for (const circuit of [level.reference, { ...level.reference, wires: level.reference.wires.slice(1) }]) {
         level.cases.forEach((_, i) => {
           const a = play(level, circuit, i)

@@ -136,7 +136,7 @@ describe('몸이 규칙을 보여준다', () => {
     }
     const jumps: string[] = []
     for (const [id, list] of Object.entries(plays)) list.forEach((acts, i) => {
-      const at = (t: number) => storyOf(id)!.pose(acts, t) as Record<string, number>
+      const at = (t: number) => storyOf(id).pose(acts, t) as Record<string, number>
       // 빠른 움직임은 잘게 나누면 작아지고, 튀는 곳은 아무리 나눠도 그대로다
       const jumpy = (key: string, t: number, d: number): boolean => {
         if (Math.abs(at(t + d)[key] - at(t)[key]) <= (/X|Y|Turn/.test(key) ? 6 : 0.08)) return false
@@ -152,7 +152,7 @@ describe('몸이 규칙을 보여준다', () => {
   it('참조 해답은 케이스마다 좋은 결말이고, 아무 일도 없으면 짧게 끝난다', () => {
     for (const id of IDS) {
       const level = findLevel(id)!
-      level.cases.forEach((_, i) => expect(storyOf(id)!.ending(play(level, level.reference, i)).ok).toBe(true))
+      level.cases.forEach((_, i) => expect(storyOf(id).ending(play(level, level.reference, i)).ok).toBe(true))
     }
     const quiet = look(false, false, [])
     expect(curtain(quiet, cat.ending(quiet))).toBe(5)

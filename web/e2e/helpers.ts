@@ -132,7 +132,7 @@ export async function tapWire(page: Page, index: number): Promise<void> {
   await press(page, point)
 }
 
-/** 검증을 누른다. 1장이면 몸이 움직이는 장면을 건너뛰어 결과까지 간다 */
+/** 해보기를 누르고, 몸이 움직이는 장면을 건너뛰어 결과까지 간다 */
 export async function verify(page: Page): Promise<void> {
   const button = page.getByTestId('verify')
   const show = (await button.textContent()) === '해보기'

@@ -1,4 +1,6 @@
 import { type Page, expect, test } from '@playwright/test'
+import { encodeCircuit } from '../src/core/codec.ts'
+import { findLevel } from '../src/levels/index.ts'
 import { openLevel, openSandbox, verify, wireNodes } from './helpers.ts'
 
 /** 앱 안의 창은 폰 화면보다 훨씬 낮다. 위아래 막대가 자리를 가져간다 */
@@ -17,10 +19,12 @@ test.beforeEach(() => { test.skip(test.info().project.name !== 'phone', '폰 화
 for (const [width, height] of SIZES) {
   test(`${width}x${height}: 내리지 않아도 판과 모든 도구와 실행 버튼에 손이 닿는다`, async ({ page }) => {
     await page.setViewportSize({ width, height })
-    for (const id of ['1-1', '1-2', '4-6', '5-5']) {
+    for (const id of ['1-1', '1-2', '2-2', '3-2', '4-4', '4-6', '5-1', '5-4', '5-5']) {
       await openLevel(page, id)
       for (const part of parts(page)) await expect(part).toBeInViewport({ ratio: 0.99 })
-      expect(await bottom(page, /^(해보기|검증)$/)).toBeLessThanOrEqual(height)
+      expect(await bottom(page, /^해보기$/)).toBeLessThanOrEqual(height)
+      // 자리만 맞고 판이 위를 덮고 있을 수도 있다
+      await page.getByTestId('verify').click({ trial: true, timeout: 3000 })
       expect((await page.getByTestId('board').boundingBox())!.height, id).toBeGreaterThanOrEqual(90)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
     }
@@ -38,5 +42,19 @@ for (const [width, height] of SIZES) {
     await wireNodes(page, 'eye', 'lid')
     await verify(page)
     await expect(page.getByRole('button', { name: '다음 레벨' })).toBeInViewport({ ratio: 0.99 })
+  })
+
+  test(`${width}x${height}: 공유받은 회로를 열어도 실행 버튼까지 보인다`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    const level = findLevel('4-6')!
+    await page.goto(`/#/level/4-6/s/${encodeCircuit(level.reference)}`)
+    await expect(page.locator('[data-wire-index]')).toHaveCount(level.reference.wires.length)
+    expect(await bottom(page, /^해보기$/)).toBeLessThanOrEqual(height)
+    await verify(page)
+    await expect(page.getByTestId('cleared')).toBeVisible()
+    // 아래의 타임라인과 케이스까지 내려갈 수 있다
+    await page.getByRole('button', { name: '닫기' }).click()
+    await page.locator('[data-case-index]').last().scrollIntoViewIfNeeded()
+    await expect(page.locator('[data-case-index]').last()).toBeInViewport({ ratio: 0.99 })
   })
 }

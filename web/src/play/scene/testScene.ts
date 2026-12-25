@@ -138,7 +138,7 @@ export const play = (level: LevelDef, circuit: Circuit, i: number): Acts => {
 /** 장면마다 지켜야 하는 것. 레벨 id 하나를 받아 시험을 만든다 */
 export function testScene(id: string): void {
   const level = findLevel(id)!
-  const story = storyOf(id)!
+  const story = storyOf(id)
   describe(`${id} 장면`, () => {
     const all = Object.entries(circuits(level)).flatMap(([name, circuit]) => {
       const { cases } = grade(level, circuit)

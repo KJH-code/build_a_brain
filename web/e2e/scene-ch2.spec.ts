@@ -29,9 +29,9 @@ async function openWith(page: Page, id: string, circuit: Circuit): Promise<void>
 }
 
 for (const [id, title, said] of [
-  ['2-1', '놓치지 않고 돌아봤어요', '고양이가 엎드려 졸고 있어요'],
+  ['2-1', '놓치지 않고 돌아봤어요', '고양이가 방울을 바라봐요'],
   ['2-2', '버틸 때와 쉴 때를 맞췄어요', '팔을 펴서 강아지를 막고 있어요'],
-  ['2-3', '진짜 파리만 잡았어요', '개구리가 가만히 앉아 있어요'],
+  ['2-3', '진짜 파리만 잡았어요', '개구리가 파리를 삼켰어요'],
 ]) {
   test(`${id}: 참조 해답의 공연이 끝까지 가고 결과가 뜬다`, async ({ page }) => {
     test.setTimeout(60_000)
