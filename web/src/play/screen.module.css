@@ -1,30 +1,42 @@
 /* 좁은 화면이 기본: 과제, 판, 도구, 타임라인, 케이스 순서로 쌓는다 */
-.play, .free { display: flex; flex-direction: column; min-height: 100%; }
+.play, .staged, .free { display: flex; flex-direction: column; min-height: 100%; }
 /* --stage 는 회로가 그려지는 자리의 높이다. 그 위의 말 줄은 따로 센다 */
 .main { --stage: max(41dvh, 292px); display: flex; flex-direction: column; min-width: 0; }
 .free .main { --stage: max(51dvh, 292px); }
+/* 장면이 있으면 판을 조금 낮춰, 실패한 이유가 떠도 버튼이 화면 안에 남게 한다 */
+.staged .main { --stage: max(40.3dvh, 292px); }
+/* 몸이 움직이는 장면. 그림은 띠보다 넓게 그려져 있어 양옆이 비지 않는다 */
+.scene { flex: none; height: clamp(116px, 15dvh, 150px); overflow: hidden; background: var(--plate); border-bottom: 1px solid var(--rule); }
+.scene svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .time { min-width: 0; border-top: 1px solid var(--rule); }
 .side { display: flex; flex-direction: column; padding: 4px 16px 32px; border-top: 1px solid var(--rule); }
 
 @media (min-width: 700px) and (max-width: 959px) {
   .main { --stage: 45dvh; }
+  .staged .main { --stage: 45dvh; }
   .free .main { --stage: 55dvh; }
 }
 
 /* 넓은 화면: 스크롤 없이 한눈에 */
 @media (min-width: 960px) {
-  .play, .free {
+  .play, .staged, .free {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 312px;
     grid-template-rows: auto minmax(0, 1fr) auto;
     height: 100%;
     min-height: 600px;
   }
-  .play > header, .free > header { grid-column: 1 / -1; }
-  .main, .free .main { --stage: minmax(0, 1fr); min-height: 0; }
+  .play > header, .staged > header, .free > header { grid-column: 1 / -1; }
+  .main, .free .main, .staged .main { --stage: minmax(0, 1fr); min-height: 0; }
   .main > :first-child { flex: 1; }
   .side { grid-column: 2; grid-row: 2; overflow-y: auto; border-top: 0; border-left: 1px solid var(--rule); padding: 0 18px 18px; }
   .time { grid-column: 1 / -1; grid-row: 3; }
   .time > :last-child { max-height: min(236px, 34dvh); }
   .free .main { grid-column: 1 / -1; }
+
+  .staged { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  .staged .main { grid-column: 1; grid-row: 2 / 4; }
+  .scene { grid-column: 2; grid-row: 2; height: 176px; border-left: 1px solid var(--rule); }
+  .staged .side { grid-row: 3; }
+  .staged .time { grid-row: 4; }
 }

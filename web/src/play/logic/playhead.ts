@@ -28,6 +28,8 @@ export class Playhead {
   phase = STILL
   playing = false
   speed = 1
+  /** 공연 중의 가장 느린 속도. 0 이면 공연이 아니다. 사람이 커서를 건드리면 0 으로 돌아간다 */
+  pace = 0
   private reel: Reel
   private readonly listeners = new Set<() => void>()
   private readonly painters = new Set<() => void>()
@@ -63,6 +65,7 @@ export class Playhead {
   }
 
   seek(t: number): void {
+    this.pace = 0
     this.playing = false
     this.phase = STILL
     this.tick = Math.min(this.reel.last, Math.max(this.reel.first, Math.round(t)))
@@ -76,12 +79,14 @@ export class Playhead {
   }
 
   play(): void {
+    this.pace = 0
     if (!this.reel.grow && this.tick >= this.reel.last) this.tick = this.reel.first
     this.playing = true
     this.emit()
   }
 
   pause(): void {
+    this.pace = 0
     this.playing = false
     this.phase = STILL
     this.emit()
@@ -99,6 +104,15 @@ export class Playhead {
     this.play()
   }
 
+  /** 공연: 처음부터 적어도 pace 의 속도로 재생한다. 고른 속도(speed)는 그대로 둔다 */
+  perform(pace: number): void {
+    this.tick = this.reel.first
+    this.phase = STILL
+    this.pace = pace
+    this.playing = true
+    this.emit()
+  }
+
   setSpeed(speed: number): void {
     this.speed = speed
     this.emit()
@@ -107,7 +121,7 @@ export class Playhead {
   /** 재생 중에 ms 만큼 시간이 흘렀다 */
   frame(ms: number): void {
     if (!this.playing) return
-    const next = advance(this.phase, ms, this.speed)
+    const next = advance(this.phase, ms, Math.max(this.speed, this.pace))
     this.phase = next.phase
     for (let i = 0; i < next.ticks; i++) {
       if (this.tick < this.reel.last) this.tick += 1
@@ -115,7 +129,10 @@ export class Playhead {
         this.reel.grow()
         this.tick = this.reel.last
       } else {
-        this.pause()
+        // 끝까지 간 것은 사람이 멈춘 것이 아니다. pace 를 남겨 둔다
+        this.playing = false
+        this.phase = STILL
+        this.emit()
         return
       }
     }
