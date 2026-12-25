@@ -1,5 +1,7 @@
 /* 좁은 화면이 기본: 과제, 판, 도구, 타임라인, 케이스 순서로 쌓는다 */
 .play, .staged, .free { display: flex; flex-direction: column; min-height: 100%; }
+/* 처음 보이는 화면: 위 줄, 장면, 판, 도구. 넓은 화면에서는 격자에 바로 놓인다 */
+.first { display: contents; }
 /* --stage 는 회로가 그려지는 자리의 높이다. 그 위의 말 줄은 따로 센다 */
 .main { --stage: max(41dvh, 292px); display: flex; flex-direction: column; min-width: 0; }
 .free .main { --stage: max(51dvh, 292px); }
@@ -17,6 +19,26 @@
   .free .main { --stage: 55dvh; }
 }
 
+/* 폰: 판이 손가락 끌기를 가져가므로, 화면을 내리지 않아도 버튼까지 닿아야 한다 */
+@media (max-width: 699px), (max-width: 959px) and (max-height: 499px) {
+  /* 높으면 아래에 더 있다는 것이 보이게 조금 남긴다 */
+  .first { display: flex; flex-direction: column; height: calc(100svh - 24px); min-height: 400px; }
+  .main, .staged .main, .free .main { --stage: minmax(0, 1fr); flex: 1; min-height: 0; }
+  .main > :first-child { flex: 1; }
+  .scene { height: clamp(84px, 16svh, 150px); }
+}
+@media (max-width: 699px) and (max-height: 619px) {
+  .first { height: 100svh; }
+}
+/* 눕힌 폰: 장면을 판 옆에 둔다 */
+@media (max-width: 959px) and (max-height: 499px) and (orientation: landscape) {
+  .first { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: 100svh; min-height: 280px; }
+  /* 580px 는 가장 많은 도구가 한 줄에 놓이는 너비 */
+  .staged .first { grid-template-columns: minmax(150px, 1fr) minmax(0, 580px); }
+  .first > header { grid-column: 1 / -1; }
+  .scene { height: auto; border-right: 1px solid var(--rule); border-bottom: 0; }
+}
+
 /* 넓은 화면: 스크롤 없이 한눈에 */
 @media (min-width: 960px) {
   .play, .staged, .free {
@@ -26,7 +48,7 @@
     height: 100%;
     min-height: 600px;
   }
-  .play > header, .staged > header, .free > header { grid-column: 1 / -1; }
+  .first > header { grid-column: 1 / -1; }
   .main, .free .main, .staged .main { --stage: minmax(0, 1fr); min-height: 0; }
   .main > :first-child { flex: 1; }
   .side { grid-column: 2; grid-row: 2; overflow-y: auto; border-top: 0; border-left: 1px solid var(--rule); padding: 0 18px 18px; }

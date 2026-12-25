@@ -40,7 +40,7 @@
 
 .stage { grid-area: stage; position: relative; overflow: hidden; }
 
-/* 판 아래에 두면 문장이 길어져도 판의 크기와 자리가 그대로다 */
+/* 태블릿: 판 아래에 두면 문장이 길어져도 판의 크기와 자리가 그대로다 */
 .verdict {
   grid-area: verdict;
   display: flex;
@@ -51,8 +51,9 @@
 }
 .verdict:not(:empty) { padding: 3px 4px 3px 12px; border-top: 1px solid var(--rule); }
 
-/* 넓은 화면에는 위쪽 줄에 자리가 넉넉하다 */
-@media (min-width: 960px) {
+@media (min-width: 960px) { .verdict { --beside: calc(var(--hit) * 3); } }
+/* 폰과 넓은 화면: 위쪽 줄에 겹친다. 판의 크기와 자리가 그대로다 */
+@media (max-width: 699px), (max-height: 499px), (min-width: 960px) {
   .board[data-first='verdict'] .message { visibility: hidden; }
   .board[data-first='message'] .verdict { display: none; }
   .verdict:not(:empty) {
@@ -61,7 +62,8 @@
     align-self: start;
     justify-content: flex-start;
     min-height: 48px;
-    margin-right: calc(var(--hit) * 3);
+    /* 폰에서는 좁아서 확대 버튼도 가린다. 두 손가락으로 확대할 수 있다 */
+    margin-right: var(--beside, 0);
     padding: 1px 12px;
     border-top: 0;
     border-bottom: 1px solid var(--rule);

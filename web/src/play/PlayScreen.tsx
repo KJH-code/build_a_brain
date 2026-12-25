@@ -177,51 +177,53 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
 
   return (
     <main className={story ? s.staged : s.play} onClickCapture={dropLate}>
-      <TopBar
-        code={level.id} name={level.name} task={level.desc} score={score(circuit)} par={par(level)}
-        onExit={onExit} onShare={() => share(onShare)}
-      />
-      {story && (
-        <div className={s.scene} ref={stage}>
-          <Scene story={story} acts={acts} playhead={playhead} calm={calm} />
-        </div>
-      )}
-      <div className={s.main}>
-        <Board
-          store={store} editor={editor} rec={rec} playhead={playhead} shoots={false} onFire={() => {}} spotRef={spotRef}
-          lively={isLively(level)} cue={guide?.cue ?? null} message={message} hushed={notice !== null}
-          verdict={failed && <Failure level={level} result={failed} why={why(index)} tick={mismatch} onGo={(t) => playhead.seek(t)} />}
-          bar={editor.selection.length > 0 && <NodeBar editor={editor} dispatch={store.dispatch} onCopy={copy} />}
+      <div className={s.first}>
+        <TopBar
+          code={level.id} name={level.name} task={level.desc} score={score(circuit)} par={par(level)}
+          onExit={onExit} onShare={() => share(onShare)}
         />
-        <ToolBar
-          editor={editor} canPaste={canPaste}
-          onTool={(tool) => store.dispatch({ type: 'tool', tool })}
-          onUndo={() => store.dispatch({ type: 'undo' })}
-          onRedo={() => store.dispatch({ type: 'redo' })}
-          onPaste={paste}
-          onReset={() => store.dispatch({ type: 'reset', circuit: newBoard(level) })}
-        >
-          <button
-            className={`${calling ? p.verifyCalling : p.verify} ${story ? p.renamed : ''}`} data-testid="verify" ref={button}
-            // 눌러 둔 엔터로 시작과 건너뛰기를 되풀이하지 않는다
-            onKeyDown={(e) => { if (story && e.repeat && e.key === 'Enter') e.preventDefault() }}
-            onClick={(e) => {
-              if (!story) verify()
-              // 이어서 누르는 중에는 다시 시작하지 않는다. 방금 뜬 결과가 사라진다
-              else if (!showing) {
-                if (e.detail > 1) return
-                started.current = e.timeStamp
-                perform(story)
-              // 두 번 누르기의 둘째 누름으로 건너뛰지 않는다
-              } else if (e.timeStamp - started.current > (e.detail > 1 ? DOUBLE : TWICE)) {
-                markEnd()
-                skip()
-              }
-            }}
+        {story && (
+          <div className={s.scene} ref={stage}>
+            <Scene story={story} acts={acts} playhead={playhead} calm={calm} />
+          </div>
+        )}
+        <div className={s.main}>
+          <Board
+            store={store} editor={editor} rec={rec} playhead={playhead} shoots={false} onFire={() => {}} spotRef={spotRef}
+            lively={isLively(level)} cue={guide?.cue ?? null} message={message} hushed={notice !== null}
+            verdict={failed && <Failure level={level} result={failed} why={why(index)} tick={mismatch} onGo={(t) => playhead.seek(t)} />}
+            bar={editor.selection.length > 0 && <NodeBar editor={editor} dispatch={store.dispatch} onCopy={copy} />}
+          />
+          <ToolBar
+            editor={editor} canPaste={canPaste}
+            onTool={(tool) => store.dispatch({ type: 'tool', tool })}
+            onUndo={() => store.dispatch({ type: 'undo' })}
+            onRedo={() => store.dispatch({ type: 'redo' })}
+            onPaste={paste}
+            onReset={() => store.dispatch({ type: 'reset', circuit: newBoard(level) })}
           >
-            {!story ? '검증' : showing ? '건너뛰기' : '해보기'}
-          </button>
-        </ToolBar>
+            <button
+              className={`${calling ? p.verifyCalling : p.verify} ${story ? p.renamed : ''}`} data-testid="verify" ref={button}
+              // 눌러 둔 엔터로 시작과 건너뛰기를 되풀이하지 않는다
+              onKeyDown={(e) => { if (story && e.repeat && e.key === 'Enter') e.preventDefault() }}
+              onClick={(e) => {
+                if (!story) verify()
+                // 이어서 누르는 중에는 다시 시작하지 않는다. 방금 뜬 결과가 사라진다
+                else if (!showing) {
+                  if (e.detail > 1) return
+                  started.current = e.timeStamp
+                  perform(story)
+                // 두 번 누르기의 둘째 누름으로 건너뛰지 않는다
+                } else if (e.timeStamp - started.current > (e.detail > 1 ? DOUBLE : TWICE)) {
+                  markEnd()
+                  skip()
+                }
+              }}
+            >
+              {!story ? '검증' : showing ? '건너뛰기' : '해보기'}
+            </button>
+          </ToolBar>
+        </div>
       </div>
       <div className={s.time}>
         <Transport playhead={playhead} end={level.end} sound={isLively(level)} />

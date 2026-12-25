@@ -60,26 +60,28 @@ export function SandboxScreen({ initial, onChange, onExit, onShare }: SandboxScr
 
   return (
     <main className={s.free}>
-      <TopBar
-        code="" name="자유 편집" task="부품을 마음대로 놓고 입력을 직접 쏠 수 있어요." score={score(circuit)} par={null}
-        onExit={onExit} onShare={() => share(onShare)}
-      />
-      <div className={s.main}>
-        <Board
-          store={store} editor={editor} rec={run} playhead={playhead} shoots verdict={null} hushed={false} onFire={fire} spotRef={spotRef} cue={null} lively={false}
-          message={notice ? <p data-testid="notice">{notice.text}</p> : <p className={p.quiet}>{hint}</p>}
-          bar={editor.selection.length > 0 && (
-            <NodeBar editor={editor} dispatch={store.dispatch} onCopy={copy} onFire={fire} />
-          )}
+      <div className={s.first}>
+        <TopBar
+          code="" name="자유 편집" task="부품을 마음대로 놓고 입력을 직접 쏠 수 있어요." score={score(circuit)} par={null}
+          onExit={onExit} onShare={() => share(onShare)}
         />
-        <ToolBar
-          editor={editor} canPaste={canPaste}
-          onTool={(next) => store.dispatch({ type: 'tool', tool: next })}
-          onUndo={() => store.dispatch({ type: 'undo' })}
-          onRedo={() => store.dispatch({ type: 'redo' })}
-          onPaste={paste}
-          onReset={() => store.dispatch({ type: 'reset', circuit: emptyCircuit() })}
-        />
+        <div className={s.main}>
+          <Board
+            store={store} editor={editor} rec={run} playhead={playhead} shoots verdict={null} hushed={false} onFire={fire} spotRef={spotRef} cue={null} lively={false}
+            message={notice ? <p data-testid="notice">{notice.text}</p> : <p className={p.quiet}>{hint}</p>}
+            bar={editor.selection.length > 0 && (
+              <NodeBar editor={editor} dispatch={store.dispatch} onCopy={copy} onFire={fire} />
+            )}
+          />
+          <ToolBar
+            editor={editor} canPaste={canPaste}
+            onTool={(next) => store.dispatch({ type: 'tool', tool: next })}
+            onUndo={() => store.dispatch({ type: 'undo' })}
+            onRedo={() => store.dispatch({ type: 'redo' })}
+            onPaste={paste}
+            onReset={() => store.dispatch({ type: 'reset', circuit: emptyCircuit() })}
+          />
+        </div>
       </div>
       <div className={s.time}>
         <Transport playhead={playhead} end={null} />
