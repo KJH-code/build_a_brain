@@ -173,7 +173,7 @@
 
 /* 재생 줄 */
 .transport { display: flex; align-items: center; height: 48px; padding: 0 4px; }
-.key, .playKey {
+.key, .playKey, .soundKey {
   display: grid;
   place-items: center;
   width: 46px;
@@ -183,7 +183,9 @@
   background: none;
   cursor: pointer;
 }
-@media (hover: hover) { .key:hover, .playKey:hover { background: var(--paper-deep); } }
+@media (hover: hover) { .key:hover, .playKey:hover, .soundKey:hover { background: var(--paper-deep); } }
+.soundKey { flex: none; margin-left: auto; }
+.soundKey[aria-pressed='false'] { color: var(--ink-soft); }
 .speed {
   height: var(--hit);
   margin: 0 12px 0 8px;
@@ -194,6 +196,12 @@
   color: inherit;
   font: 16px var(--font-ui);
   cursor: pointer;
+}
+/* 소리 버튼까지 놓아도 360px 에서 버튼마다 44px 를 지킨다 */
+@media (max-width: 399px) {
+  .transportFull { padding: 0; }
+  .transportFull :is(.key, .playKey, .soundKey) { width: var(--hit); }
+  .transportFull .speed { margin: 0 4px; padding: 0 2px; }
 }
 .clock { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-soft); }
 .clock b { font-size: 18px; font-weight: 600; color: var(--ink); }

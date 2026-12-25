@@ -134,7 +134,7 @@ export function PlayScreen({ level, initial, best, onChange, onClear, onExit, on
         </ToolBar>
       </div>
       <div className={s.time}>
-        <Transport playhead={playhead} end={level.end} />
+        <Transport playhead={playhead} end={level.end} sound={isLively(level)} />
         <Timeline rows={rows} first={rec.first} last={rec.last} settle={level.settle} mismatch={mismatch} playhead={playhead} />
       </div>
       <aside className={s.side}>
