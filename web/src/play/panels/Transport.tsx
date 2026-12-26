@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { type Playhead, SPEEDS } from '../logic/playhead.ts'
+import { FREE_SPEEDS, type Playhead, SPEEDS } from '../logic/playhead.ts'
 import { playSound, setSoundOn, soundOn, subscribeSound } from '../sound.ts'
 import { Icon } from './Icon.tsx'
 import s from './panels.module.css'
@@ -34,7 +34,7 @@ export function Transport({ playhead, end, sound = false }: { playhead: Playhead
       </button>
       <button className={s.key} aria-label="한 틱 앞으로" title="한 틱 앞으로" onClick={() => playhead.step(1)}><Icon name="next" /></button>
       <select className={s.speed} aria-label="속도" value={speed} onChange={(e) => playhead.setSpeed(Number(e.target.value))}>
-        {SPEEDS.map((v) => <option key={v} value={v}>{v}배</option>)}
+        {(end === null ? FREE_SPEEDS : SPEEDS).map((v) => <option key={v} value={v}>{v}배</option>)}
       </select>
       <p className={s.clock}>
         <b data-testid="tick">{tick < 0 ? '시작' : tick}</b>

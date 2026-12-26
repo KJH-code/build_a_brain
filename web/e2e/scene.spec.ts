@@ -276,8 +276,9 @@ for (const id of ['1-1', '1-2', '1-3']) {
   })
 }
 
-test('자유 편집에는 장면이 없다', async ({ page }) => {
+test('자유 편집에는 장면도, 공연을 위한 속도도 없다', async ({ page }) => {
   await openSandbox(page)
   await expect(page.getByTestId('board')).toBeVisible()
   await expect(scene(page)).toHaveCount(0)
+  await expect(page.getByRole('combobox', { name: '속도' }).locator('option')).toHaveText(['1배', '2배', '4배', '16배'])
 })
