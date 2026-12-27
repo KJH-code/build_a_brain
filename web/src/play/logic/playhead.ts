@@ -7,6 +7,8 @@ export interface Reel {
 
 /** 고를 수 있는 배속. 공연도 이 가운데에서만 고르니, 속도 칸은 언제나 지금 속도를 보인다 */
 export const SPEEDS = [1, 2, 4, 8, 16, 32, 64]
+/** 끝이 없는 자유 편집에서 고를 수 있는 배속. 긴 공연을 위한 배속은 넣지 않는다 */
+export const FREE_SPEEDS = [1, 2, 4, 16]
 /** 1배속에서 1초에 지나는 틱 */
 export const TICKS_PER_SECOND = 3
 /** 멈춰 있을 때 신호를 그리는 자리: 선의 한가운데 */
